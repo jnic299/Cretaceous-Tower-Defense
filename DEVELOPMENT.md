@@ -61,7 +61,7 @@ survives a page refresh.
 - Save migration (v1 → v2) with defensive normalisation
 
 **Testing**
-- 258 written `it()` declarations, executing as 288 cases (`tests/dataIntegrity`
+- 261 written `it()` declarations, executing as 291 cases (`tests/dataIntegrity`
   parameterises 10 of them over the four maps). Run `npm test` to reproduce.
 - A committed Playwright smoke suite: 11 browser tests, `npm run test:e2e`
 
@@ -257,6 +257,59 @@ rather than a reaction to two bot runs.
 ---
 
 ## Changelog
+
+**v1.8 — Ted is worth what he costs**
+
+Reported from play: Ted does a fraction of a Sentry Turret's damage even when
+upgraded, which is indefensible for a unit that costs 360 Amber to unlock when
+the turret is free.
+
+Measured before touching anything, driving the shipping combat system and the
+real projectile pool. Against a steady stream he returned 11.7/9.7/7.0 damage
+per Supply at levels 1/2/3, against the Sentry's 18.3/15.1/13.1 — so **0.64,
+0.66 and 0.54** of the efficiency of the turret every player already owns. In a
+four-Sentry gauntlet on a real wave he averaged **0.67x** a single average
+Sentry and finished with **zero kills** in nearly every run: he softened
+targets and the turrets collected them, which is why he reads as absent. At top
+level he sat eleventh of fourteen units on printed damage, 72 DPS for 635
+Supply, strictly dominated by his own brother Fred — 90 DPS for 425 Supply, a
+cheaper unlock, and static, so no duty cycle to pay for.
+
+- **His charges are now heavy.** 27/41/70 damage in a 54/64/82 splash at
+  1.9/2.1/2.5 per second, with 94/102/112 range. Everything else is untouched:
+  same costs, same one-per-match cap, same `lob` pattern, same incendiary
+  filler at level 3, and the same beat — 82 px/s with a 700ms turn. The reach
+  rise is what lengthens each pass; the damage rise is what makes a pass matter.
+- **v1.6 said the lever here was beat speed rather than damage. That was
+  wrong.** A sweep of seven variants measured both: reach and splash alone
+  moved him from 0.67x to 0.98x a Sentry and still got no kills, while beat
+  speed inflated the gauntlet number mostly by stealing credit from turrets
+  that then starved. Damage per charge was the lever that mattered.
+- **The honest premium is about 1.3x, not the 4-10x a gauntlet suggests.**
+  Measured solo on a real wave, with nothing else placed so no other unit can
+  take a kill, Ted at level 3 deals 3976 damage for 635 Supply where two level-3
+  Sentries deal 2958 for 820, and leaks 10 animals against their 17. The
+  gauntlet figure is inflated because he covers the whole route and the back
+  turrets never see a live animal; the solo figure is the one to trust.
+- **He now prints more than any defender that can hold a position,** which is
+  deliberate and documented at the data: he is in contact for only about half
+  his circuit, so parity on paper is a deficit in play. The ceiling is the Rail
+  Turret at 181.7 DPS — nothing mobile should out-print the heaviest static
+  gun, and Ted tops out at 175.
+- **Three tests in `tests/patrol.test.ts` hold the line:** he out-prints every
+  static defender at every level, he stays under the Rail Turret, and — the
+  measured one — he beats more Supply spent on the free starter turret over a
+  real wave, per Supply and on leaks, under a seeded spawn so both sides face
+  an identical wave. All three were confirmed to fail against the old numbers
+  before the new ones were kept; the measured one failed at 1.70 against a
+  required 3.93.
+- **`ProjectileSystem` now imports Phaser as a type,** matching `CombatSystem`,
+  `Dino` and `PlacedUnit`. It only ever used Phaser for types, and the value
+  import pulled the whole engine into any headless test, which is what had kept
+  the real projectile pool out of the suite. Every measurement above runs
+  through the shipping pool because of it.
+
+---
 
 **v1.7 — fixtures are spent, not timed**
 

@@ -285,48 +285,54 @@ export const DEFENDERS: DefenderDef[] = [
       'Bombs whatever is beneath him, so he cannot be pointed at a threat',
     ],
     art: { body: 0x4a5f4a, accent: 0xe0592b, metal: 0x8d949c, weapon: 'rotor', chassis: 'air', scale: 1.1 },
+    // His printed damage is the highest of any defender at every level, which
+    // looks wrong until you count the beat: he is in contact with a target for
+    // only about half his circuit, so parity on paper is a deficit in play.
+    // The premium pays for the half he spends flying to the next target, and
+    // for the Amber his unlock costs on top of the Supply. The ceiling is the
+    // Rail Turret — nothing mobile should out-print the heaviest static gun.
     levels: [
       {
         cost: 150,
-        range: 76,
-        damage: 17,
-        fireRate: 1.6,
+        range: 94,
+        damage: 27,
+        fireRate: 1.9,
         note: 'Fragmentation charges, dropped in a short stick.',
         attack: {
           pattern: 'lob',
           damageType: 'explosive',
           projectileSpeed: 420,
-          splashRadius: 44,
+          splashRadius: 54,
           splashFalloff: 0.5,
           visual: 'grenade',
         },
       },
       {
         cost: 175,
-        range: 84,
-        damage: 25,
-        fireRate: 1.8,
+        range: 102,
+        damage: 41,
+        fireRate: 2.1,
         note: 'Heavier charges, wider pattern.',
         attack: {
           pattern: 'lob',
           damageType: 'explosive',
           projectileSpeed: 440,
-          splashRadius: 52,
+          splashRadius: 64,
           splashFalloff: 0.5,
           visual: 'grenade',
         },
       },
       {
         cost: 310,
-        range: 92,
-        damage: 36,
-        fireRate: 2.0,
+        range: 112,
+        damage: 70,
+        fireRate: 2.5,
         note: 'Incendiary filler — the family speciality.',
         attack: {
           pattern: 'lob',
           damageType: 'explosive',
           projectileSpeed: 460,
-          splashRadius: 60,
+          splashRadius: 82,
           splashFalloff: 0.55,
           burn: { dps: 12, durationMs: 2200 },
           visual: 'grenade',

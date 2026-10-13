@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { BurnSpec, DamageType, SlowSpec, StunSpec } from '../types';
 import type { Dino } from '../entities/Dino';
 import type { SpatialGrid } from './SpatialGrid';

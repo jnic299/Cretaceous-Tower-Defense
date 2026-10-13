@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { MapGeometry, samplePathAt, nearestOnPath, type PathRuntime } from '../src/game/systems/MapGeometry';
 import { RESEARCH_OUTPOST, DELTA_WETLANDS } from '../src/game/data/maps';
 import { DEFENDERS } from '../src/game/data/defenders';
+import { TURRETS } from '../src/game/data/turrets';
 import { DefenderUnit } from '../src/game/entities/PlacedUnit';
 import { Dino } from '../src/game/entities/Dino';
 import { CombatSystem } from '../src/game/systems/CombatSystem';
 import { SpatialGrid } from '../src/game/systems/SpatialGrid';
 import { SPECIES } from '../src/game/data/dinosaurs';
 import { TIERS } from '../src/game/data/tiers';
-import type { Projectile, ProjectileSystem } from '../src/game/systems/ProjectileSystem';
+import { ProjectileSystem, type Projectile } from '../src/game/systems/ProjectileSystem';
 import type { EffectsSystem } from '../src/game/systems/EffectsSystem';
+import type { DefenderDef, SpawnGroup } from '../src/game/types';
 import type { AudioManager } from '../src/audio/AudioManager';
 import { SimulationClock, simulationStepMs } from '../src/game/systems/SimulationClock';
 import { asScene, fakeScene } from './support/fakeScene';
@@ -317,11 +319,177 @@ describe('bombing what it flies over', () => {
 
   it('is in contact only part of the time, so its output is well under its printed rate', () => {
     // The trade for covering a whole route: it passes over a target rather
-    // than holding it, so a single animal absorbs far fewer than 1.6 shots a
-    // second. If this ever approaches the nominal rate, the beat has stopped
-    // moving and something is wrong.
+    // than holding it, so a single animal absorbs far fewer charges than the
+    // printed rate. If this ever approaches the nominal rate, the beat has
+    // stopped moving and something is wrong.
     const { shots } = flyAgainst('triceratops', 60_000);
     const nominal = TED.levels[0].fireRate * 60;
     expect(shots).toBeLessThan(nominal * 0.5);
+  });
+});
+
+/**
+ * One loadout against one real wave with nothing else on the board, driving
+ * the shipping combat system and the real projectile pool. Nothing else is
+ * placed, so no other unit can take the credit for a kill — the damage column
+ * is the loadout's own work.
+ */
+function soloWave(
+  waveIndex: number,
+  loadout: { def: DefenderDef; level: number; at: number }[],
+): { damage: number; kills: number; leaked: number; supply: number } {
+  // Spawn jitter is deliberate in play but would make a comparison noisy, so
+  // both sides of one face an identical wave.
+  const realRandom = Math.random;
+  let seed = 0x2f6e2b1;
+  Math.random = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+
+  try {
+    const scene = fakeScene();
+    const grid = new SpatialGrid(RESEARCH_OUTPOST.width, RESEARCH_OUTPOST.height, 96);
+    const clock = new SimulationClock();
+    const combat = new CombatSystem({
+      scene: asScene(scene),
+      geometry,
+      grid,
+      effects: new Proxy({}, { get: () => () => {} }) as unknown as EffectsSystem,
+      audio: { play: () => {} } as unknown as AudioManager,
+      hooks: { onKill: () => {} },
+    });
+    const projectiles = new ProjectileSystem(asScene(scene), grid, combat);
+    combat.attachProjectiles(projectiles);
+
+    let supply = 0;
+    const units = loadout.map((l, i) => {
+      supply += l.def.levels.slice(0, l.level + 1).reduce((a, x) => a + x.cost, 0);
+      let unit: DefenderUnit;
+      if (l.def.patrol) {
+        const span = geometry.visibleSpan(path, l.def.footprint);
+        const at = span.from + (span.to - span.from) * l.at;
+        const spot = samplePathAt(path, at);
+        unit = new DefenderUnit(asScene(scene), `u${i}`, l.def, spot.x, spot.y);
+        unit.startPatrol(path, at, span);
+      } else {
+        const p = samplePathAt(path, path.length * l.at);
+        unit = new DefenderUnit(
+          asScene(scene),
+          `u${i}`,
+          l.def,
+          p.x - Math.sin(p.angle) * 58,
+          p.y + Math.cos(p.angle) * 58,
+        );
+      }
+      for (let k = 0; k < l.level; k++) unit.applyUpgrade();
+      return unit;
+    });
+
+    const queue: { at: number; g: SpawnGroup }[] = [];
+    for (const g of RESEARCH_OUTPOST.waves[waveIndex].groups) {
+      for (let n = 0; n < g.count; n++) queue.push({ at: g.delayMs + n * g.intervalMs, g });
+    }
+    queue.sort((a, b) => a.at - b.at);
+
+    const dinos: Dino[] = [];
+    combat.dinos = dinos;
+    combat.defenders = units;
+    combat.fixtures = [];
+
+    let qi = 0;
+    let leaked = 0;
+    for (let i = 0; i < Math.ceil(200_000 / FRAME_MS); i++) {
+      clock.advance(FRAME_MS);
+      const now = clock.now;
+      while (qi < queue.length && now >= queue[qi].at) {
+        const { g } = queue[qi++];
+        const d = new Dino(asScene(scene));
+        d.spawn(SPECIES[g.species], TIERS[g.tier], path, 0, 1, now);
+        dinos.push(d);
+      }
+      for (const d of dinos) if (d.alive) d.update(now, FRAME_MS);
+      for (const u of units) if (u.def.patrol) u.updatePatrol(now, FRAME_MS);
+      grid.rebuild(dinos.filter((d) => d.alive));
+      combat.update(now, FRAME_MS);
+      projectiles.update(FRAME_MS);
+      for (const d of dinos) if (d.alive) d.tickBurn(now, FRAME_MS);
+      for (const d of dinos) {
+        if (d.alive && d.progress >= path.length) {
+          d.alive = false;
+          leaked++;
+        }
+      }
+      if (qi >= queue.length && dinos.every((d) => !d.alive)) break;
+    }
+
+    return {
+      damage: units.reduce((a, u) => a + u.damageDealt, 0),
+      kills: units.reduce((a, u) => a + u.kills, 0),
+      leaked,
+      supply,
+    };
+  } finally {
+    Math.random = realRandom;
+  }
+}
+
+describe('Ted earns what he costs', () => {
+  const SENTRY = TURRETS.find((t) => t.id === 'sentryTurret')! as unknown as DefenderDef;
+  const cumulative = (d: DefenderDef, level: number) =>
+    d.levels.slice(0, level + 1).reduce((a, l) => a + l.cost, 0);
+
+  it('prints more damage than any defender that can hold a position', () => {
+    // He is in contact for only part of his beat, so parity on paper is a
+    // deficit in play. The premium on the printed number is what pays for the
+    // half of the circuit he spends flying to the next target.
+    for (let lvl = 0; lvl < TED.levels.length; lvl++) {
+      const ted = TED.levels[lvl].damage * TED.levels[lvl].fireRate;
+      for (const d of DEFENDERS) {
+        if (d.id === 'ted' || d.levels.length <= lvl) continue;
+        expect(ted, `${d.id} L${lvl + 1}`).toBeGreaterThan(d.levels[lvl].damage * d.levels[lvl].fireRate);
+      }
+    }
+  });
+
+  it('still leaves the heaviest static gun on the map ahead of him on paper', () => {
+    // A mobile unit out-printing everything bolted down would make the Rail
+    // Turret pointless; he buys coverage, not the biggest single number.
+    const rail = TURRETS.find((t) => t.id === 'railTurret')!;
+    const top = (d: { levels: { damage: number; fireRate: number }[] }) => {
+      const l = d.levels[d.levels.length - 1];
+      return l.damage * l.fireRate;
+    };
+    expect(top(TED)).toBeLessThan(top(rail));
+  });
+
+  it('out-damages more Supply spent on the free starter turret, over a real wave', () => {
+    // The reported problem, measured: Ted cost 360 Amber to unlock and more
+    // Supply to field than the turret every player already owns, and did a
+    // fraction of its damage. Whatever he is worth, he has to beat spending
+    // the same Supply on the thing that costs no Amber at all.
+    for (const level of [0, 2]) {
+      const tedSupply = cumulative(TED, level);
+      const sentries = Math.max(1, Math.round(tedSupply / cumulative(SENTRY, level)));
+      const sentrySupply = sentries * cumulative(SENTRY, level);
+      expect(sentrySupply, 'the comparison must not be cheaper than Ted').toBeGreaterThanOrEqual(tedSupply);
+
+      const ted = soloWave(11, [{ def: TED, level, at: 0.5 }]);
+      const turrets = soloWave(
+        11,
+        Array.from({ length: sentries }, (_, i) => ({
+          def: SENTRY,
+          level,
+          at: [0.4, 0.55, 0.7, 0.82, 0.3, 0.62][i % 6],
+        })),
+      );
+
+      // Per Supply, because the turret count that matches his Supply has to
+      // round up and would otherwise be handed a budget he never gets.
+      const tedPerSupply = ted.damage / ted.supply;
+      const turretPerSupply = turrets.damage / turrets.supply;
+      expect(tedPerSupply, `L${level + 1} damage per Supply`).toBeGreaterThan(turretPerSupply * 1.15);
+      expect(ted.leaked, `L${level + 1} leaks`).toBeLessThanOrEqual(turrets.leaked);
+    }
   });
 });
