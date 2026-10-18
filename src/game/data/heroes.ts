@@ -121,13 +121,18 @@ export const HEROES: HeroDef[] = [
     ability: {
       id: 'skyhookStrike',
       name: 'Skyhook Strike',
-      description: 'A rotorcraft makes a strafing pass over the marked area, walking explosive rounds across it.',
+      description:
+        'A rotorcraft runs the length of the marked lane, walking explosive rounds down it from one end to the other.',
       cooldownMs: 30000,
       kind: 'targeted',
       radius: 118,
-      damage: 96,
+      // The longest cooldown of any hero ability and the only one that does
+      // not stun, so it has to lead on damage where it is meant to: a wave
+      // strung out along a lane, rather than a single packed blast, which is
+      // Ironside's. See `planStrafingRun` for how the rounds are placed.
+      damage: 150,
       damageType: 'explosive',
-      shots: 9,
+      shots: 12,
       durationMs: 2600,
       visual: 'airstrike',
     },

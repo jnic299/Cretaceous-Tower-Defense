@@ -62,7 +62,7 @@ survives a page refresh.
 - Save migration (v1 → v2) with defensive normalisation
 
 **Testing**
-- 291 written `it()` declarations, executing as 321 cases (`tests/dataIntegrity`
+- 305 written `it()` declarations, executing as 335 cases (`tests/dataIntegrity`
   parameterises 10 of them over the four maps). Run `npm test` to reproduce.
 - A committed Playwright smoke suite: 11 browser tests, `npm run test:e2e`
 
@@ -218,6 +218,11 @@ animals to hold. The Armory card for a fixture now reads its integrity (420 for
 the Decoy, "Permanent" for the Shock Fence and Supply Cache) where it used to
 read a lifetime.
 
+Checked again in the browser for v1.10: with Halcyon deployed and a wave on
+the lane, arming Skyhook Strike draws the chain of impact points along the
+route under the cursor, and firing it killed four of the five animals walking
+that stretch. No console errors.
+
 Checked again in the browser for v1.9, driving the production build: the title
 screen carries the Boss Challenges button at the top right reading "Off"; the
 screen lists T.O.D.D.; arming him switches the button to his name and takes
@@ -267,6 +272,53 @@ rather than a reaction to two bot runs.
 ---
 
 ## Changelog
+
+**v1.10 — Skyhook Strike hits what it is aimed at**
+
+Reported from play: Halcyon's ability did virtually no damage, and most of its
+explosions landed off the route the animals walk.
+
+Both halves were real, and the second caused the first. The code scattered its
+rounds uniformly into a square of ±0.75 × radius around the marked point —
+with no relation to the lane, and none to the track the visible aircraft flew,
+despite a comment claiming the rounds were "walked along its track". Measured
+over 200 runs against a wave on the lane: **18% of rounds came down outside the
+corridor entirely**, and only 8.4 of 12 hit anything at all. A strafing run
+that mostly hits grass does no damage however large the number printed on it.
+
+- **The rounds now walk down the lane.** `planStrafingRun` is new and pure:
+  given the marked point it finds the route under it and places each round
+  along that route, from one end of the pass to the other, with a wobble of
+  0.14 × radius — enough that the pass does not read as a ruled line, far too
+  little to leave the corridor. It follows the path rather than a straight
+  line, so the pass tracks a bend instead of walking off into scenery. Measured
+  the same way: **0% off-corridor, 11.9 of 12 rounds hitting**.
+- **The aircraft flies the line the rounds land on.** It used to cross on a
+  random heading unrelated to where the damage fell, so the pass the player
+  watched was not the pass that did the work.
+- **The numbers went up too, because they were wrong on their own merits.**
+  Even with the aiming fixed, this was the weakest of the four hero abilities
+  on a strung-out wave (928 damage against Anvil's 1720) while carrying the
+  longest cooldown in the game at 30 seconds and being the only one that does
+  not stun. It is now 12 rounds of 150 over a pass 319px long. That puts it
+  first on the medium and strung-out waves it exists for (3264 and 1848) and
+  second on a single packed blast, behind Ironside's 4409 — which is his
+  identity, not hers.
+- **A targeted ability now shows what it will do.** There was no preview of any
+  kind: the player committed a 30-second cooldown on a blind click, which is
+  most of the rest of why this felt like it was missing. The preview draws the
+  actual planned impact points, from the same function the strike itself uses,
+  so the two cannot disagree.
+- **`tests/heroAbilities.test.ts` is new** (14 cases): every round on the
+  corridor — including when the mark is up to 106px off the lane, since nobody
+  clicks the centre-line — the pass following the map's sharpest bend, rounds
+  walked in order with no gap between craters, the aircraft's heading matching
+  the rounds, the straight-line fallback when the strike is called away from
+  any route, and measured damage well above the scatter it replaced. Eight of
+  them were confirmed to fail against the old placement before the new one was
+  kept.
+
+---
 
 **v1.9 — The Boss Challenges, and T.O.D.D.**
 

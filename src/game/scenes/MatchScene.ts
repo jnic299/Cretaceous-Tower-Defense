@@ -31,6 +31,7 @@ import { ProjectileSystem } from '../systems/ProjectileSystem';
 import { CombatSystem } from '../systems/CombatSystem';
 import { WaveSystem } from '../systems/WaveSystem';
 import { BossWeaponSystem } from '../systems/BossWeaponSystem';
+import { planStrafingRun, STRAFE_BLAST, type StrafeRun } from '../systems/heroAbilities';
 import { EconomySystem } from '../systems/EconomySystem';
 import { SimulationClock, simulationStepMs } from '../systems/SimulationClock';
 import { evaluatePlacement, snapToGrid, type OccupiedSlot, type PlacementVerdict } from '../systems/placementRules';
@@ -665,6 +666,13 @@ export class MatchScene extends Phaser.Scene {
   }
 
   private updateGhost(): void {
+    // An armed ability owns the overlay instead, and has no ghost sprite of
+    // its own — arming one clears the placement ghost — so this is checked
+    // before anything that needs that sprite.
+    if (this.abilityArmed) {
+      this.drawAbilityPreview();
+      return;
+    }
     if (!this.ghost) return;
     const def = this.activeDef();
     if (!def) return;
@@ -934,7 +942,78 @@ export class MatchScene extends Phaser.Scene {
     this.abilityArmed = true;
     this.activeCardId = null;
     this.refreshGhostTexture();
+    this.updateGhost();
     this.toast(`${this.heroDef.ability.name} — select a target area`, 'info');
+  }
+
+  /**
+   * Where a strafing run's rounds will land. The preview and the strike both
+   * call this, so the stretch of lane the player is shown is the stretch that
+   * is actually shelled.
+   */
+  private planAirstrike(
+    x: number,
+    y: number,
+    radius: number,
+    shots: number,
+    durationMs: number,
+    random?: () => number,
+  ): StrafeRun {
+    const near = this.geometry.nearestPath(x, y);
+    return planStrafingRun({
+      x,
+      y,
+      radius,
+      shots,
+      durationMs,
+      // Called away from any route, there is no lane to follow and the run
+      // falls back to a straight pass on a random heading.
+      lane: near && near.distance <= radius ? { path: near.path, progress: near.progress } : null,
+      axis: Math.random() * Math.PI * 2,
+      random,
+    });
+  }
+
+  /**
+   * Draws what an armed targeted ability will actually do. Without this the
+   * player commits a 30-second cooldown on a blind click, which is most of why
+   * a strafing run felt like it was missing.
+   */
+  private drawAbilityPreview(): void {
+    const g = this.ghostRange;
+    if (!g) return;
+    g.clear();
+    const def = this.heroDef;
+    if (!this.abilityArmed || !def) return;
+
+    const ability = def.ability;
+    const radius = ability.radius ?? 120;
+    const x = this.pointerWorld.x;
+    const y = this.pointerWorld.y;
+
+    if (ability.visual === 'airstrike') {
+      // The same plan the strike will use, with the wobble pinned to centre so
+      // the preview does not shiver under the cursor.
+      const run = this.planAirstrike(x, y, radius, ability.shots ?? 8, ability.durationMs ?? 2400, () => 0.5);
+      const blast = radius * STRAFE_BLAST;
+      g.fillStyle(0xffbf47, 0.1);
+      for (const shot of run.shots) g.fillCircle(shot.x, shot.y, blast);
+      g.lineStyle(2, 0xffbf47, 0.8);
+      g.beginPath();
+      g.moveTo(run.shots[0].x, run.shots[0].y);
+      for (const shot of run.shots.slice(1)) g.lineTo(shot.x, shot.y);
+      g.strokePath();
+      for (const shot of run.shots) {
+        g.lineStyle(1, 0xffe9a8, 0.55);
+        g.strokeCircle(shot.x, shot.y, blast);
+      }
+      return;
+    }
+
+    g.fillStyle(0xffbf47, 0.1);
+    g.fillCircle(x, y, radius);
+    g.lineStyle(2, 0xffbf47, 0.8);
+    g.strokeCircle(x, y, radius);
   }
 
   private fireHeroAbility(x: number, y: number): void {
@@ -946,6 +1025,7 @@ export class MatchScene extends Phaser.Scene {
     const ability = def.ability;
     hero.abilityReadyAt = this.clock.now + ability.cooldownMs;
     this.abilityArmed = false;
+    this.ghostRange?.clear();
     audioManager.play('heroAbility', { volume: 0.75 });
 
     const radius = ability.radius ?? 120;
@@ -954,33 +1034,40 @@ export class MatchScene extends Phaser.Scene {
 
     switch (ability.visual) {
       case 'airstrike': {
-        // A rotorcraft crosses the marked area, walking shots along its track.
-        const shots = ability.shots ?? 8;
-        const duration = ability.durationMs ?? 2400;
-        const approach = Math.random() * Math.PI * 2;
+        // The rounds walk down the lane the strike was called on, and the
+        // aircraft flies the same line, so what the player watches and what
+        // actually lands are the same pass.
+        const run = this.planAirstrike(x, y, radius, ability.shots ?? 8, ability.durationMs ?? 2400);
         const craft = this.add
-          .image(x - Math.cos(approach) * 620, y - Math.sin(approach) * 620, 'fx:rotor')
+          .image(x - Math.cos(run.axis) * 620, y - Math.sin(run.axis) * 620, 'fx:rotor')
           .setDepth(DEPTH.overlay)
-          .setRotation(approach)
+          .setRotation(run.axis)
           .setScale(0.9);
         this.tweens.add({
           targets: craft,
-          x: x + Math.cos(approach) * 620,
-          y: y + Math.sin(approach) * 620,
-          duration: duration + 900,
+          x: x + Math.cos(run.axis) * 620,
+          y: y + Math.sin(run.axis) * 620,
+          duration: (ability.durationMs ?? 2400) + 900,
           ease: 'Sine.easeInOut',
           onComplete: () => craft.destroy(),
         });
         // Damage is scheduled on the simulation clock, so the strafing run
         // obeys pause and game speed exactly like everything else, and its
         // pending shots are dropped if the match ends first.
-        for (let i = 0; i < shots; i++) {
-          this.clock.schedule(450 + (i * duration) / shots, () => {
+        for (const shot of run.shots) {
+          this.clock.schedule(shot.atMs, () => {
             if (this.ended) return;
-            const spread = radius * 0.75;
-            const px = x + (Math.random() - 0.5) * spread * 2;
-            const py = y + (Math.random() - 0.5) * spread * 2;
-            this.combat.detonate(px, py, radius * 0.45, damage, 0.5, type, {}, hero, this.clock.now);
+            this.combat.detonate(
+              shot.x,
+              shot.y,
+              radius * STRAFE_BLAST,
+              damage,
+              0.5,
+              type,
+              {},
+              hero,
+              this.clock.now,
+            );
           });
         }
         break;
