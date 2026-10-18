@@ -60,6 +60,12 @@ export class Dino {
   lureImmuneUntil = 0;
   /** Herd trait: speed bonus granted by nearby callers. */
   herdBonus = 1;
+  /**
+   * Simulation time this animal's own weapon may next fire, for the few that
+   * carry one. Set on spawn to the weapon's opening delay so a boss does not
+   * shell the board the instant it walks on. See `BossWeaponSystem`.
+   */
+  weaponReadyAt = 0;
 
   private hitFlashUntil = 0;
 
@@ -97,6 +103,7 @@ export class Dino {
     this.slowFactor = 1;
     this.slowUntil = 0;
     this.stunUntil = 0;
+    this.weaponReadyAt = species.weapon ? now + species.weapon.openingDelayMs : Infinity;
     this.burnDps = 0;
     this.burnUntil = 0;
     this.burnAccumulator = 0;

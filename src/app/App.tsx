@@ -9,6 +9,7 @@ import { MatchScreen } from './screens/MatchScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { ArmoryScreen } from './screens/ArmoryScreen';
 import { ChallengesScreen } from './screens/ChallengesScreen';
+import { BossChallengesScreen } from './screens/BossChallengesScreen';
 import { CodexScreen } from './screens/CodexScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { audioManager } from '../audio/AudioManager';
@@ -21,6 +22,7 @@ type Route =
   | { name: 'results'; result: MatchResult }
   | { name: 'armory' }
   | { name: 'challenges' }
+  | { name: 'bosses' }
   | { name: 'codex' }
   | { name: 'settings' };
 
@@ -48,14 +50,21 @@ function Router() {
         mapId,
         heroId,
         challengeId,
+        // The armed Boss Challenge rides along with every ordinary run. A
+        // scripted Challenge has its own wave rules, so it is left alone.
+        bossId: challengeId ? undefined : (profile.selectedBossId ?? undefined),
         loadout,
         settings: profile.settings,
         // The guided run happens once, on the starter map, for a fresh profile.
-        tutorial: !profile.tutorialCompleted && mapId === 'researchOutpost' && !challengeId,
+        tutorial:
+          !profile.tutorialCompleted &&
+          mapId === 'researchOutpost' &&
+          !challengeId &&
+          !profile.selectedBossId,
       };
       go({ name: 'match', config });
     },
-    [go, profile.settings, profile.tutorialCompleted],
+    [go, profile.selectedBossId, profile.settings, profile.tutorialCompleted],
   );
 
   if (!ready) {
@@ -74,6 +83,7 @@ function Router() {
           onPlay={() => go({ name: 'maps' })}
           onArmory={() => go({ name: 'armory' })}
           onChallenges={() => go({ name: 'challenges' })}
+          onBosses={() => go({ name: 'bosses' })}
           onCodex={() => go({ name: 'codex' })}
           onSettings={() => go({ name: 'settings' })}
         />
@@ -100,7 +110,7 @@ function Router() {
     case 'match':
       return (
         <MatchScreen
-          key={`${route.config.mapId}:${route.config.challengeId ?? ''}:${matchSeq}`}
+          key={`${route.config.mapId}:${route.config.challengeId ?? ''}:${route.config.bossId ?? ''}:${matchSeq}`}
           config={route.config}
           onComplete={(result) => go({ name: 'results', result })}
         />
@@ -130,6 +140,9 @@ function Router() {
           onStart={(mapId, challengeId) => go({ name: 'briefing', mapId, challengeId })}
         />
       );
+
+    case 'bosses':
+      return <BossChallengesScreen onBack={() => go({ name: 'title' })} />;
 
     case 'codex':
       return <CodexScreen onBack={() => go({ name: 'title' })} />;

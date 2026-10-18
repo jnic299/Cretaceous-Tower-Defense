@@ -34,6 +34,8 @@ export function createProfile(now = Date.now()): PlayerProfile {
     lastMapId: STARTING_UNLOCKS.maps[0],
     mapResults: {},
     challengeResults: {},
+    selectedBossId: null,
+    bossResults: {},
     codex: { seen: [], kills: {} },
     stats: {
       kills: 0,

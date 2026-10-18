@@ -34,6 +34,8 @@ interface ProfileContextValue {
   canAfford: (kind: UnlockKind, id: string) => ReturnType<typeof canUnlock>;
   updateSettings: (patch: Partial<GameSettings>) => void;
   selectHero: (heroId: string) => void;
+  /** Arms a Boss Challenge, or stands the mode down when passed null. */
+  selectBoss: (bossId: string | null) => void;
   finishMatch: (
     result: MatchResult,
     map: MapDef,
@@ -139,6 +141,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((c) => (c.selectedHeroId === heroId ? c : { ...c, selectedHeroId: heroId }));
   }, []);
 
+  const selectBoss = useCallback((bossId: string | null) => {
+    setProfile((c) => (c.selectedBossId === bossId ? c : { ...c, selectedBossId: bossId }));
+  }, []);
+
   const recordSighting = useCallback((species: SpeciesId) => {
     setProfile((c) =>
       c.codex.seen.includes(species)
@@ -196,6 +202,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       canAfford,
       updateSettings,
       selectHero,
+      selectBoss,
       finishMatch,
       recordSighting,
       leaveTitle,
@@ -209,6 +216,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       canAfford,
       updateSettings,
       selectHero,
+      selectBoss,
       finishMatch,
       recordSighting,
       leaveTitle,

@@ -42,9 +42,10 @@ survives a page refresh.
 
 **Content**
 - Four maps: Research Outpost, Delta Wetlands, Caldera Station, Fossil Canyon
-- Ten species across five durability tiers
+- Eleven species across five durability tiers
 - Nine defenders (one of them airborne), five turrets, four fixtures, four heroes
 - Six challenges with data-driven rule modifiers
+- The Boss Challenges: an optional extra round on any map, starting with T.O.D.D.
 - 60 hand-authored waves with boss finales
 
 **Presentation**
@@ -61,7 +62,7 @@ survives a page refresh.
 - Save migration (v1 → v2) with defensive normalisation
 
 **Testing**
-- 261 written `it()` declarations, executing as 291 cases (`tests/dataIntegrity`
+- 291 written `it()` declarations, executing as 321 cases (`tests/dataIntegrity`
   parameterises 10 of them over the four maps). Run `npm test` to reproduce.
 - A committed Playwright smoke suite: 11 browser tests, `npm run test:e2e`
 
@@ -217,6 +218,15 @@ animals to hold. The Armory card for a fixture now reads its integrity (420 for
 the Decoy, "Permanent" for the Shock Fence and Supply Cache) where it used to
 read a lifetime.
 
+Checked again in the browser for v1.9, driving the production build: the title
+screen carries the Boss Challenges button at the top right reading "Off"; the
+screen lists T.O.D.D.; arming him switches the button to his name and takes
+Research Outpost from twelve waves to thirteen, with the thirteenth named after
+him. Fighting him (on a temporarily shortened map, so the round was reachable
+inside a browser run): the Boss Meter appears when he walks on with no bar over
+his head, tracks his health down from 14,000, and shows "ROUND INCOMING" and
+"1 OFFLINE" as his gun lands on the line. No console errors.
+
 ---
 
 ## Balance after the timing fix
@@ -257,6 +267,67 @@ rather than a reaction to two bot runs.
 ---
 
 ## Changelog
+
+**v1.9 — The Boss Challenges, and T.O.D.D.**
+
+A second mode, reachable from a button at the top right of the title screen.
+Arming a boss appends one extra round to whichever map is played next; that
+round contains the boss and nothing else, and the mode stays armed until it is
+stood down.
+
+- **The round is appended, never substituted.** `withBossRound` puts the boss
+  wave on the end of the map's own table, so the player meets it having cleared
+  the map and built a finished board. That is what every number on the animal
+  is set against — a boss tuned against a mid-match wave budget would be a
+  formality here. Measured against three boards: five level-one Rangers take it
+  to 13,679 of 14,000 health (it walks through), a mid-match board of level-two
+  Sentries to 12,397, and a finished board of level-three Rails, Sentries,
+  Demolitionists and a Sniper puts it down in about eighty seconds.
+- **T.O.D.D., Tactical Ordinance Delivery Dinosaur.** A grey Mamenchisaurus
+  with a field gun across its shoulders: 14,000 health, 24 armour, and a walk
+  slow enough that the whole map is the engagement window.
+- **Animals can now shoot back.** `BossWeaponSystem` is new. A species carrying
+  a `BossWeaponSpec` ranges on the player's own units — defenders, turrets,
+  fixtures and the hero alike — and drops an explosive round on them. **It
+  never destroys anything.** A player who loses a turret to something they
+  cannot shoot at has lost Supply to bad luck, which is not a fight; a round
+  suppresses instead, and everything in the blast stops working for 2.6
+  seconds. `PlacedUnit` and `FixtureUnit` grew `stunnedUntil`, which the combat
+  loop honours for firing *and* for auras — a suppressed Supply Cache stops
+  buffing in the same frame, via `markPlacementsChanged`.
+- **It aims at the cluster.** Among everything in range it takes whichever unit
+  has the most neighbours inside the blast, nearest as the tie-break. That is
+  what makes spreading a line out a real answer rather than a stylistic
+  preference, and it is pinned by a test.
+- **The Boss Meter** replaces the bar over the animal's head. At boss health a
+  78px bar cannot show movement, and the player needs to be watching their own
+  line while it is being shelled. The meter carries the health, a pulsing
+  warning while a round is in the air, and a count of units currently offline.
+- **Art.** `DinoBodySpec` gained `backMount` for hardware strapped to a torso
+  and `neckRise` for a neck that sweeps up — without the second, a sauropod
+  renders as a flat plank. `SpeciesDef` gained `hide`, a colour override used
+  only by an animal that arrives alone, since tier colour is normally how
+  durability is read. The SVG silhouette mirrors all three, so the card on the
+  selection screen is the same creature as the one on the battlefield.
+- **Two things the build turned up.** The lure's recovery window was 6s against
+  a field of 140px, which a 20px/s animal cannot walk clear of — T.O.D.D. would
+  have been re-caught before escaping, the pinned-forever bug, so the window is
+  now 7.6s. And `silhouetteHeight` extrapolated past its own range for a
+  species longer than the previous longest, so it is clamped; the reference
+  length is unchanged, leaving every existing silhouette the size it was.
+- **Rewards and saves.** A boss pays its Amber the first time it is put down on
+  each map, tracked in `bossResults`. Both new profile fields default in
+  `normalizeProfile`, so a save written before this mode existed loads with it
+  simply off — no migration, and `SAVE_VERSION` is untouched.
+- **`tests/bossChallenge.test.ts` is new** (30 cases): the round is appended
+  and the original waves survive untouched, the boss's sprite joins the set the
+  match pre-bakes, the gun holds its opening delay, suppresses turrets,
+  fixtures and heroes alike, never destroys, never spends a round on a unit
+  already down, aims at the cluster, runs on simulation time, and leaves no
+  round unaccounted for — plus what suppression costs the player, and the
+  reward and save rules.
+
+---
 
 **v1.8 — Ted is worth what he costs**
 

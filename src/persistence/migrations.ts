@@ -48,6 +48,10 @@ export function normalizeProfile(input: unknown): PlayerProfile {
     },
     mapResults: (p.mapResults as PlayerProfile['mapResults']) ?? {},
     challengeResults: (p.challengeResults as PlayerProfile['challengeResults']) ?? {},
+    // An unknown boss id would arm a mode with nothing behind it, so anything
+    // that is not a string is treated as the mode being off.
+    selectedBossId: typeof p.selectedBossId === 'string' ? p.selectedBossId : null,
+    bossResults: (p.bossResults as PlayerProfile['bossResults']) ?? {},
     codex: {
       seen: asIds((p.codex as AnyRecord | undefined)?.seen, []) as PlayerProfile['codex']['seen'],
       kills: ((p.codex as AnyRecord | undefined)?.kills as PlayerProfile['codex']['kills']) ?? {},

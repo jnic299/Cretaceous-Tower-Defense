@@ -420,6 +420,66 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
         'The wetlands were considered a natural barrier. This finding has been retracted.',
     },
   },
+  mamenchisaurus: {
+    id: 'mamenchisaurus',
+    name: 'T.O.D.D.',
+    designation: 'Tactical Ordinance Delivery Dinosaur',
+    // Arrives alone, as the only animal in its round, so its numbers are set
+    // against a whole board of defences rather than against a wave budget: a
+    // finished board grinding at it for the length of a route, not a mid-match
+    // handful of turrets. He is fielded at the plain tier, so this is his
+    // actual health rather than a figure something multiplies.
+    baseHp: 14000,
+    baseSpeed: 20,
+    armor: 24,
+    objectiveDamage: 100,
+    bounty: 900,
+    traits: ['boss', 'steadfast', 'armored'],
+    // Grey, and the only animal in the game that is not tier-coloured: it
+    // arrives on its own, so there is no tier comparison to be read.
+    hide: 0x8b9096,
+    weapon: {
+      range: 330,
+      fireRate: 0.42,
+      splashRadius: 86,
+      stunMs: 2600,
+      travelMs: 1150,
+      openingDelayMs: 3200,
+    },
+    body: {
+      length: 210,
+      bodyWidth: 33,
+      bodyLength: 54,
+      // The whole point of the animal: the neck is longer than the torso, it
+      // carries the head well above the gun, and the head itself is almost an
+      // afterthought.
+      neckLength: 92,
+      neckWidth: 10,
+      neckRise: 0.42,
+      headLength: 16,
+      headWidth: 8.5,
+      jaw: 2.6,
+      tailLength: 94,
+      tailWidth: 9,
+      legLength: 34,
+      legWidth: 10,
+      legPairs: 2,
+      stance: 'quadruped',
+      crown: 'none',
+      spines: 0,
+      tailTip: 'none',
+      backMount: 'cannon',
+      bobAmount: 0.26,
+    },
+    codex: {
+      threat: 'Facility-ending',
+      speedLabel: 'Glacial',
+      durabilityLabel: 'Absurd',
+      trait: 'Shells your defences offline from across the map',
+      blurb:
+        'Someone bolted a field gun to a seventy-foot herbivore and filed the paperwork afterwards. It does not aim at the fence. It aims at whatever is shooting at it.',
+    },
+  },
 };
 
 export const SPECIES_ORDER: SpeciesId[] = [
@@ -433,6 +493,7 @@ export const SPECIES_ORDER: SpeciesId[] = [
   'carnotaurus',
   'spinosaurus',
   'tyrannosaurus',
+  'mamenchisaurus',
 ];
 
 export function getSpecies(id: SpeciesId): SpeciesDef {

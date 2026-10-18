@@ -6,6 +6,10 @@ import type { SpeciesId } from '../game/types';
  *
  * v1 — vertical slice: amber, unlocks, map results, settings.
  * v2 — adds the dinosaur codex, challenge results and lifetime stats.
+ *
+ * The Boss Challenges store the selected boss and per-boss results as a plain
+ * id and a record keyed by id, both defaulted in `normalizeProfile`, so adding
+ * a boss needs no migration and an old save loads with the mode simply off.
  */
 export const SAVE_VERSION = 2;
 
@@ -26,6 +30,12 @@ export interface ChallengeResult {
   completed: boolean;
   bestWave: number;
   plays: number;
+}
+
+export interface BossResult {
+  /** Maps this boss has been put down on, by map id. */
+  defeatedOn: string[];
+  attempts: number;
 }
 
 export interface GameSettings {
@@ -72,6 +82,9 @@ export interface PlayerProfile {
   lastMapId: string;
   mapResults: Record<string, MapResult>;
   challengeResults: Record<string, ChallengeResult>;
+  /** Boss Challenge currently armed, or null for a standard run. */
+  selectedBossId: string | null;
+  bossResults: Record<string, BossResult>;
   codex: {
     seen: SpeciesId[];
     kills: Partial<Record<SpeciesId, number>>;

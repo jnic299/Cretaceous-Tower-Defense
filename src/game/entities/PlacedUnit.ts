@@ -34,6 +34,12 @@ export abstract class PlacedUnit {
   invested = 0;
   /** Held between frames so the weapon tracks smoothly rather than snapping. */
   target: Dino | null = null;
+  /**
+   * Simulation time this unit comes back online. A stunned unit holds its
+   * position and its upgrades — it is suppressed, never destroyed — but does
+   * not fire and does not project its aura. See `BossWeaponSystem`.
+   */
+  stunnedUntil = 0;
 
   protected constructor(scene: Phaser.Scene, id: string, artId: string, x: number, y: number, depthBias = 0) {
     this.id = id;
@@ -115,6 +121,16 @@ export abstract class PlacedUnit {
     this.y = y;
     this.base.setPosition(x, y);
     this.top.setPosition(x, y);
+  }
+
+  /** True while a blast has this unit's crew on the floor. */
+  isStunned(now: number): boolean {
+    return now < this.stunnedUntil;
+  }
+
+  /** Knocks the unit offline, extending an existing stun rather than cutting it. */
+  stun(now: number, durationMs: number): void {
+    this.stunnedUntil = Math.max(this.stunnedUntil, now + durationMs);
   }
 
   setHighlight(on: boolean): void {

@@ -2,23 +2,37 @@ import { TitleBackdrop } from '../components/TitleBackdrop';
 import { AmberBadge, Button } from '../components/Ui';
 import { useProfile } from '../state/ProfileContext';
 import { totalStars } from '../../progression/profile';
+import { BOSSES } from '../../game/data/bosses';
 
 interface Props {
   onPlay: () => void;
   onArmory: () => void;
   onChallenges: () => void;
+  onBosses: () => void;
   onCodex: () => void;
   onSettings: () => void;
 }
 
-export function TitleScreen({ onPlay, onArmory, onChallenges, onCodex, onSettings }: Props) {
+export function TitleScreen({ onPlay, onArmory, onChallenges, onBosses, onCodex, onSettings }: Props) {
   const { profile } = useProfile();
+  const armedBoss = profile.selectedBossId
+    ? (BOSSES.find((b) => b.id === profile.selectedBossId)?.name ?? null)
+    : null;
   const stars = totalStars(profile);
   const fresh = profile.stats.matches === 0;
 
   return (
     <div className="screen title">
       <TitleBackdrop />
+
+      <button
+        className={`title__boss-toggle ${armedBoss ? 'is-armed' : ''}`}
+        onClick={onBosses}
+        title="The Boss Challenges"
+      >
+        <span className="title__boss-label">The Boss Challenges</span>
+        <span className="title__boss-state">{armedBoss ?? 'Off'}</span>
+      </button>
 
       <div className="title__content">
         <header className="title__brand">

@@ -349,7 +349,8 @@ export type SpeciesId =
   | 'carnotaurus'
   | 'parasaurolophus'
   | 'tyrannosaurus'
-  | 'spinosaurus';
+  | 'spinosaurus'
+  | 'mamenchisaurus';
 
 export type DinoTrait =
   | 'pack' // arrives in numbers
@@ -383,8 +384,61 @@ export interface DinoBodySpec {
   spines: number;
   /** Tail club / spikes. */
   tailTip: 'none' | 'club' | 'fin';
+  /** Hardware strapped to the torso, drawn over the body. */
+  backMount?: 'none' | 'cannon';
+  /**
+   * How far the head is carried above the shoulders, as a fraction of
+   * `neckLength`. 0 holds the head level with the back, which is right for
+   * almost everything; a sauropod needs its neck to sweep up or it reads as a
+   * plank. `neckLength` stays the horizontal run either way.
+   */
+  neckRise?: number;
   /** Radians of body bob during the walk cycle. */
   bobAmount: number;
+}
+
+/**
+ * A gun carried by an animal, aimed at the player's units rather than at the
+ * objective. Rounds never destroy what they hit — a player who loses a turret
+ * to something they cannot shoot back at has lost Supply to bad luck. They
+ * knock it offline instead, which is a problem the player can play around.
+ */
+/**
+ * One entry in The Boss Challenges. Picking one appends a single extra round
+ * to whichever map is played next, containing nothing but this animal — so
+ * every number on it is set against a board the player has had a full match
+ * to build, not against a wave budget.
+ */
+export interface BossDef {
+  id: string;
+  name: string;
+  title: string;
+  /** The animal that walks in. */
+  species: SpeciesId;
+  tier: TierId;
+  description: string;
+  flavor: string;
+  /** Amber paid the first time this boss is put down on a given map. */
+  amberReward: number;
+  /** How long after the round opens the animal appears. */
+  entranceMs: number;
+  threats: string[];
+  counters: string[];
+}
+
+export interface BossWeaponSpec {
+  /** How far the gun reaches, in px. */
+  range: number;
+  /** Rounds per second. */
+  fireRate: number;
+  /** Blast radius at the impact point. */
+  splashRadius: number;
+  /** How long a unit caught in the blast is knocked offline. */
+  stunMs: number;
+  /** Time the round spends in the air, so the player can read the warning. */
+  travelMs: number;
+  /** Grace period after arriving before the first round is sent. */
+  openingDelayMs: number;
 }
 
 export interface SpeciesDef {
@@ -402,6 +456,14 @@ export interface SpeciesDef {
   /** Base supply granted on defeat, before tier multiplier. */
   bounty: number;
   traits: DinoTrait[];
+  /**
+   * Overrides the tier colour for the hide. Tier colour is how durability is
+   * read at a glance, so only a one-of-a-kind animal should set this — a boss
+   * that arrives alone, where there is no tier comparison to make.
+   */
+  hide?: number;
+  /** A weapon that shoots back at the player's units. See `BossWeaponSpec`. */
+  weapon?: BossWeaponSpec;
   /** Extra speed multiplier while sprinting, for `sprint` carriers. */
   sprintMultiplier?: number;
   sprintDurationMs?: number;

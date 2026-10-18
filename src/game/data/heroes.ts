@@ -73,7 +73,11 @@ export const HEROES: HeroDef[] = [
       coneAngle: 260,
       // Every animal in the field is held, heavies included — the bound is the
       // per-animal budget, not a headcount. See `LureSpec`.
-      lure: { radius: 140, holdMs: 6000, recoveryMs: 6000, steadfastFactor: 0.5, pullSpeed: 90 },
+      // `recoveryMs` has to outlast a walk clear of `radius` for the slowest
+      // animal in the game, or that animal is re-caught before it can leave
+      // the field and is pinned for the whole match. T.O.D.D. walks at 20px/s,
+      // which needs 7s to cover 140px; 7600 leaves margin.
+      lure: { radius: 140, holdMs: 6000, recoveryMs: 7600, steadfastFactor: 0.5, pullSpeed: 90 },
       visual: 'broadcast',
     },
     ability: {

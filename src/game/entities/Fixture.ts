@@ -12,6 +12,8 @@ export class FixtureUnit {
   integrity: number;
   readonly maxIntegrity: number;
   nextSupplyAt = 0;
+  /** Simulation time this fixture comes back online. See `PlacedUnit`. */
+  stunnedUntil = 0;
   alive = true;
   invested: number;
 
@@ -35,6 +37,14 @@ export class FixtureUnit {
   condition(): number {
     if (this.maxIntegrity <= 0) return 1;
     return Math.max(0, this.integrity / this.maxIntegrity);
+  }
+
+  isStunned(now: number): boolean {
+    return now < this.stunnedUntil;
+  }
+
+  stun(now: number, durationMs: number): void {
+    this.stunnedUntil = Math.max(this.stunnedUntil, now + durationMs);
   }
 
   damage(amount: number): void {

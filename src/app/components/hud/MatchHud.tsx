@@ -4,6 +4,7 @@ import { Button, Meter, Modal } from '../Ui';
 import { DeployBar } from './DeployBar';
 import { HeroPanel } from './HeroPanel';
 import { Inspector } from './Inspector';
+import { BossMeter } from './BossMeter';
 
 interface Props {
   hud: HudSnapshot;
@@ -113,6 +114,8 @@ export function MatchHud({ hud, toasts, onCommand, onOpenMenu, menuOpen, onClose
           </button>
         </div>
       </header>
+
+      {hud.boss && <BossMeter boss={hud.boss} />}
 
       {hud.challengeName && <div className="hud-challenge">{hud.challengeName}</div>}
 

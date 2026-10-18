@@ -63,6 +63,23 @@ export interface HeroHudState {
   repositioning: boolean;
 }
 
+/**
+ * The Boss Challenge animal currently on the map. A boss gets a meter across
+ * the top of the screen instead of the usual bar over its head: at boss
+ * health a 44px bar moves too little to read, and the player needs to watch
+ * their line rather than the animal.
+ */
+export interface BossHudState {
+  name: string;
+  title: string;
+  hp: number;
+  hpMax: number;
+  /** Units knocked offline by its gun right now. */
+  suppressed: number;
+  /** Rounds in the air. */
+  incoming: number;
+}
+
 export interface HudSnapshot {
   phase: MatchPhase;
   mapName: string;
@@ -92,6 +109,8 @@ export interface HudSnapshot {
   selection: SelectionInfo | null;
   hero: HeroHudState | null;
   challengeName: string | null;
+  /** Present only while a Boss Challenge animal is on the map. */
+  boss: BossHudState | null;
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type {
+  BossDef,
   ChallengeDef,
   DefenderDef,
   FixtureDef,
@@ -15,6 +16,7 @@ import type { GameSettings } from '../../persistence/schema';
 import type { MatchEndReason } from '../types';
 import { getMap } from '../data/maps';
 import { CHALLENGES_BY_ID } from '../data/challenges';
+import { BOSSES_BY_ID, withBossRound } from '../data/bosses';
 import { findDefender, findFixture, findHero, isFixture } from '../data/catalog';
 import { getSpecies } from '../data/dinosaurs';
 import { getTier } from '../data/tiers';
@@ -28,6 +30,7 @@ import { EffectsSystem } from '../systems/EffectsSystem';
 import { ProjectileSystem } from '../systems/ProjectileSystem';
 import { CombatSystem } from '../systems/CombatSystem';
 import { WaveSystem } from '../systems/WaveSystem';
+import { BossWeaponSystem } from '../systems/BossWeaponSystem';
 import { EconomySystem } from '../systems/EconomySystem';
 import { SimulationClock, simulationStepMs } from '../systems/SimulationClock';
 import { evaluatePlacement, snapToGrid, type OccupiedSlot, type PlacementVerdict } from '../systems/placementRules';
@@ -43,12 +46,14 @@ import { bakeFxTextures, FX } from '../art/fxArt';
 import { DEPTH } from '../depth';
 import { audioManager } from '../../audio/AudioManager';
 import { publishTestState, clearTestState } from '../testBridge';
-import { gameBus, type CardState, type GameCommand, type HeroHudState, type HudSnapshot, type MatchPhase, type SelectionInfo } from '../events';
+import { type BossHudState, gameBus, type CardState, type GameCommand, type HeroHudState, type HudSnapshot, type MatchPhase, type SelectionInfo } from '../events';
 
 export interface MatchConfig {
   mapId: string;
   heroId: string | null;
   challengeId?: string;
+  /** Boss Challenge selected on the title screen, if any. */
+  bossId?: string;
   /** Card ids the player brought into the match. */
   loadout: string[];
   settings: GameSettings;
@@ -71,6 +76,9 @@ export class MatchScene extends Phaser.Scene {
   private config!: MatchConfig;
   private map!: MapDef;
   private challenge?: ChallengeDef;
+  /** Set when The Boss Challenges put an extra round on the end of this map. */
+  private boss?: BossDef;
+  private bossWeapons!: BossWeaponSystem;
   private geometry!: MapGeometry;
   private terrain!: TerrainLayers;
 
@@ -139,6 +147,7 @@ export class MatchScene extends Phaser.Scene {
     this.config = config;
     this.map = getMap(config.mapId);
     this.challenge = config.challengeId ? CHALLENGES_BY_ID[config.challengeId] : undefined;
+    this.boss = config.bossId ? BOSSES_BY_ID[config.bossId] : undefined;
     this.heroDef = config.heroId ? (findHero(config.heroId) ?? null) : null;
     if (this.challenge?.modifiers.heroAllowed === false) this.heroDef = null;
 
@@ -183,7 +192,9 @@ export class MatchScene extends Phaser.Scene {
     const supplyMult = this.challenge?.modifiers.startingSupplyMultiplier ?? 1;
     this.economy = new EconomySystem(Math.round(this.map.startingSupply * supplyMult));
 
-    this.waves = new WaveSystem(this.map.waves, this.challenge);
+    // The boss round goes on the end of the map's own table, so the player
+    // meets it with a full board rather than part-way through building one.
+    this.waves = new WaveSystem(withBossRound(this.map.waves, this.boss), this.challenge);
     this.bakeArt();
 
     this.terrain = buildTerrain(this, this.map, this.geometry);
@@ -205,6 +216,16 @@ export class MatchScene extends Phaser.Scene {
     this.combat.dinos = this.dinos;
     this.combat.defenders = this.defenders;
     this.combat.fixtures = this.fixtures;
+
+    this.bossWeapons = new BossWeaponSystem({
+      scene: this,
+      clock: this.clock,
+      effects: this.effects,
+      // A suppressed support unit has to stop buffing in the same frame it is
+      // hit, and auras are otherwise only recomputed on an interval.
+      onSuppressed: () => this.combat.markPlacementsChanged(),
+    });
+    this.bossWeapons.dinos = this.dinos;
 
     this.bars = this.add.graphics().setDepth(DEPTH.healthBar);
     this.overlayGfx = this.add.graphics().setDepth(DEPTH.rangeIndicator);
@@ -414,6 +435,7 @@ export class MatchScene extends Phaser.Scene {
       case 'wave': {
         const due = this.waves.tick(dt);
         for (const spawn of due) this.spawnDino(spawn.species, spawn.tier, spawn.spawnId);
+        this.updateBossWeapons(this.clock.now);
         if (this.waves.allSpawned && this.dinos.length === 0) this.completeWave();
         break;
       }
@@ -486,6 +508,45 @@ export class MatchScene extends Phaser.Scene {
   private earlyBonus(): number {
     if (this.phase !== 'preparing' && this.phase !== 'intermission') return 0;
     return Math.max(0, Math.floor((this.countdown / 1000) * EARLY_BONUS_PER_SEC));
+  }
+
+  /**
+   * The Boss Challenge animal's state for the meter, or null when none is on
+   * the map. Reads the live animal rather than the wave table so the meter
+   * appears when it walks on and clears the moment it goes down.
+   */
+  private bossHudState(): BossHudState | null {
+    if (!this.boss) return null;
+    const animal = this.dinos.find((d) => d.alive && d.speciesId === this.boss!.species);
+    if (!animal) return null;
+    const now = this.clock.now;
+    let suppressed = 0;
+    for (const unit of this.defenders) if (unit.isStunned(now)) suppressed++;
+    for (const fixture of this.fixtures) if (fixture.alive && fixture.isStunned(now)) suppressed++;
+    if (this.hero?.isStunned(now)) suppressed++;
+    return {
+      name: this.boss.name,
+      title: this.boss.title,
+      hp: Math.max(0, Math.round(animal.hp)),
+      hpMax: Math.round(animal.maxHp),
+      suppressed,
+      incoming: this.bossWeapons.incoming.length,
+    };
+  }
+
+  /**
+   * Lets any animal carrying a weapon shell the board. The target list is
+   * rebuilt each frame because the player can sell, place and reposition
+   * units while a round is in the air.
+   */
+  private updateBossWeapons(now: number): void {
+    if (!this.boss) return;
+    this.bossWeapons.targets = [
+      ...this.defenders,
+      ...this.fixtures.filter((f) => f.alive),
+      ...(this.hero ? [this.hero] : []),
+    ];
+    this.bossWeapons.update(now);
   }
 
   private spawnDino(speciesId: SpeciesId, tierId: TierId, spawnId?: string): void {
@@ -1152,6 +1213,9 @@ export class MatchScene extends Phaser.Scene {
 
     for (const d of this.dinos) {
       if (!d.alive) continue;
+      // A Boss Challenge animal is tracked by the meter across the top of the
+      // screen, so it does not also carry a bar over its head.
+      if (this.boss && d.speciesId === this.boss.species) continue;
       const damaged = d.hp < d.maxHp;
       const showBar = damaged || d.isBoss || d.tier.rank >= 3 || highContrast;
       if (!showBar) continue;
@@ -1419,6 +1483,7 @@ export class MatchScene extends Phaser.Scene {
       selection: this.buildSelection(),
       hero: this.buildHeroState(),
       challengeName: this.challenge?.name ?? null,
+      boss: this.bossHudState(),
     };
     gameBus.emit('hud', snapshot);
   }

@@ -4,7 +4,11 @@ import { getSpecies } from '../../game/data/dinosaurs';
 import { getTier } from '../../game/data/tiers';
 import { buildDinoSilhouette } from './svgShapes';
 
-/** Largest body length in the roster, used to size silhouettes against one another. */
+/**
+ * Longest ordinary species, used to size silhouettes against one another. A
+ * Boss Challenge animal is longer than this and simply clamps to the top of
+ * the range: it is only ever shown on its own card, never in a line-up.
+ */
 const LONGEST = 118;
 
 /**
@@ -13,7 +17,7 @@ const LONGEST = 118;
  */
 export function silhouetteHeight(species: SpeciesId, max: number, min = max * 0.42): number {
   const len = getSpecies(species).body.length;
-  return Math.round(min + (max - min) * (len / LONGEST));
+  return Math.round(min + (max - min) * Math.min(1, len / LONGEST));
 }
 
 interface Props {
@@ -34,10 +38,14 @@ export function DinoSilhouette({ species, tier = 'green', height = 88, className
   const t = getTier(tier);
   const s = useMemo(() => buildDinoSilhouette(def.body), [def.body]);
 
-  const base = unknown ? '#2c363c' : t.cssColor;
-  const dark = unknown ? '#1c252a' : shadeCss(t.cssColor, -0.34);
-  const light = unknown ? '#374349' : shadeCss(t.cssColor, 0.22);
-  const line = unknown ? '#111719' : shadeCss(t.cssColor, -0.62);
+  // A species may override the tier colour for its hide — see `SpeciesDef.hide`
+  // — and the card has to agree with the battlefield sprite.
+  const hide =
+    def.hide !== undefined ? `#${def.hide.toString(16).padStart(6, '0')}` : t.cssColor;
+  const base = unknown ? '#2c363c' : hide;
+  const dark = unknown ? '#1c252a' : shadeCss(hide, -0.34);
+  const light = unknown ? '#374349' : shadeCss(hide, 0.22);
+  const line = unknown ? '#111719' : shadeCss(hide, -0.62);
 
   return (
     <svg
@@ -70,15 +78,9 @@ export function DinoSilhouette({ species, tier = 'green', height = 88, className
           <path d={s.crown} fill={def.body.crown === 'plates' ? light : dark} />
         )}
         <path d={s.head} fill={light} />
+        {s.backMount && <path d={s.backMount} fill={unknown ? dark : '#6e7681'} stroke={line} />}
       </g>
-      {!unknown && (
-        <circle
-          cx={def.body.bodyLength * 0.8 + def.body.neckLength + def.body.headLength * 0.33}
-          cy={-def.body.headWidth * 0.38}
-          r={Math.max(1.2, def.body.headWidth * 0.18)}
-          fill="#12161a"
-        />
-      )}
+      {!unknown && <circle cx={s.eye.x} cy={s.eye.y} r={s.eye.r} fill="#12161a" />}
     </svg>
   );
 }

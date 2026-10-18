@@ -41,6 +41,10 @@ export interface DinoSilhouette {
   legs: string[];
   crown: string | null;
   spines: string | null;
+  /** Hardware strapped to the torso, drawn over the body. */
+  backMount: string | null;
+  /** Where the eye goes, which a raised neck moves. */
+  eye: { x: number; y: number; r: number };
   /** Bounding box for the viewBox. */
   view: { x: number; y: number; w: number; h: number };
 }
@@ -72,17 +76,19 @@ export function buildDinoSilhouette(b: DinoBodySpec): DinoSilhouette {
   ];
 
   const neckBaseX = bodyX + b.bodyLength * 0.8;
+  const neckRise = (b.neckRise ?? 0) * b.neckLength;
   const headX = neckBaseX + b.neckLength + b.headLength * 0.45;
+  const headY = bodyY - neckRise;
   const neck = [
-    { x: neckBaseX - 2, y: bodyY, w: b.neckWidth * 1.15 },
-    { x: neckBaseX + b.neckLength * 0.5, y: bodyY - b.neckWidth * 0.18, w: b.neckWidth },
-    { x: neckBaseX + b.neckLength, y: bodyY, w: b.neckWidth * 0.92 },
+    { x: neckBaseX - 2, y: bodyY, w: b.neckWidth * 1.35 },
+    { x: neckBaseX + b.neckLength * 0.5, y: bodyY - neckRise * 0.38 - b.neckWidth * 0.18, w: b.neckWidth },
+    { x: neckBaseX + b.neckLength, y: headY, w: b.neckWidth * 0.92 },
   ];
   const head = [
-    { x: headX - b.headLength * 0.55, y: bodyY, w: b.headWidth * 0.75 },
-    { x: headX - b.headLength * 0.05, y: bodyY, w: b.headWidth * 0.92 },
-    { x: headX + b.headLength * 0.42, y: bodyY, w: b.headWidth * 0.66 },
-    { x: headX + b.headLength * 0.62, y: bodyY, w: b.headWidth * 0.3 },
+    { x: headX - b.headLength * 0.55, y: headY, w: b.headWidth * 0.75 },
+    { x: headX - b.headLength * 0.05, y: headY, w: b.headWidth * 0.92 },
+    { x: headX + b.headLength * 0.42, y: headY, w: b.headWidth * 0.66 },
+    { x: headX + b.headLength * 0.62, y: headY, w: b.headWidth * 0.3 },
   ];
 
   const legs: string[] = [];
@@ -192,8 +198,47 @@ export function buildDinoSilhouette(b: DinoBodySpec): DinoSilhouette {
     spines = parts.join(' ');
   }
 
+  let backMount: string | null = null;
+  if (b.backMount === 'cannon') {
+    const deckX = bodyX - b.bodyLength * 0.1;
+    const deckY = bodyY - b.bodyWidth * 0.66;
+    const deckLen = b.bodyLength * 1.25;
+    const breechX = deckX - deckLen * 0.12;
+    const breechY = deckY - 7.5;
+    const elevation = Math.PI + 0.34;
+    const barrelLen = b.bodyLength * 1.45;
+    const bx = Math.cos(elevation);
+    const by = Math.sin(elevation);
+    const nx = -by;
+    const ny = bx;
+    const hw = 3.1;
+    const tipX = breechX + bx * barrelLen;
+    const tipY = breechY + by * barrelLen;
+    backMount = [
+      // Deck across the shoulders.
+      `M ${deckX - deckLen * 0.5} ${deckY - 3.2} L ${deckX + deckLen * 0.5} ${deckY - 3.2} L ${
+        deckX + deckLen * 0.5
+      } ${deckY + 4.2} L ${deckX - deckLen * 0.5} ${deckY + 4.2} Z`,
+      // Breech.
+      `M ${breechX - 9} ${breechY - 5.5} L ${breechX + 10} ${breechY - 5.5} L ${breechX + 10} ${
+        breechY + 6.5
+      } L ${breechX - 9} ${breechY + 6.5} Z`,
+      // Barrel, laid back over the tail.
+      `M ${breechX + nx * hw} ${breechY + ny * hw} L ${tipX + nx * hw * 0.78} ${
+        tipY + ny * hw * 0.78
+      } L ${tipX - nx * hw * 0.78} ${tipY - ny * hw * 0.78} L ${breechX - nx * hw} ${
+        breechY - ny * hw
+      } Z`,
+    ].join(' ');
+  }
+
   const spanX = b.bodyLength * 2 + b.tailLength + b.neckLength + b.headLength;
-  const spanY = Math.max(b.bodyWidth * 4, b.legLength * 3, b.headWidth * 4);
+  const spanY = Math.max(
+    b.bodyWidth * 4,
+    b.legLength * 3,
+    b.headWidth * 4,
+    (neckRise + b.headWidth) * 2.4,
+  );
   return {
     body: ribbonPath(torso),
     tail: ribbonPath(tailSpine),
@@ -202,6 +247,12 @@ export function buildDinoSilhouette(b: DinoBodySpec): DinoSilhouette {
     legs,
     crown,
     spines,
+    backMount,
+    eye: {
+      x: headX + b.headLength * 0.33 - b.headLength * 0.45,
+      y: headY - b.headWidth * 0.38,
+      r: Math.max(1.2, b.headWidth * 0.18),
+    },
     view: {
       x: -(b.bodyLength * 0.9 + b.tailLength) - 8,
       y: -spanY / 2 - 4,

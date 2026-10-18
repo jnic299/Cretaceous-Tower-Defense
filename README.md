@@ -84,8 +84,9 @@ internals, and the engine never renders a React component.
 src/
   app/               React: screens, HUD, SVG art, profile state
     screens/         Title, map select, briefing, match, results, armory,
-                     challenges, codex, settings
-    components/hud/  In-match HUD (deploy bar, hero panel, inspector, coach)
+                     challenges, boss challenges, codex, settings
+    components/hud/  In-match HUD (deploy bar, hero panel, inspector, coach,
+                     boss meter)
     art/             SVG art shared by menus (unit emblems, dinosaur
                      silhouettes, live map previews built from map data)
     state/           ProfileContext — loads, mutates and autosaves the profile
@@ -119,6 +120,7 @@ tests/               Vitest suites
 | Health/armour/bounty tier curve | `src/game/data/tiers.ts` |
 | A map's layout, terrain, decor and **waves** | `src/game/data/maps/<map>.ts` |
 | Challenge rules | `src/game/data/challenges.ts` |
+| Boss Challenges (the extra round, and its animal) | `src/game/data/bosses.ts` |
 | Star thresholds and Amber payouts | `src/progression/rewards.ts` |
 | What a new player starts with | `STARTING_UNLOCKS` in `src/game/data/catalog.ts` |
 | Save schema and migrations | `src/persistence/schema.ts`, `migrations.ts` |

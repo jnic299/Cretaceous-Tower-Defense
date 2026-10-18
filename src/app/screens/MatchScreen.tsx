@@ -4,6 +4,7 @@ import { GameApp, type MatchConfig } from '../../game/GameApp';
 import { gameBus, type HudSnapshot, type ToastPayload } from '../../game/events';
 import { getMap } from '../../game/data/maps';
 import { CHALLENGES_BY_ID } from '../../game/data/challenges';
+import { BOSSES_BY_ID } from '../../game/data/bosses';
 import { useProfile } from '../state/ProfileContext';
 import { audioManager } from '../../audio/AudioManager';
 import { MatchHud } from '../components/hud/MatchHud';
@@ -40,6 +41,7 @@ export function MatchScreen({ config, onComplete }: Props) {
     gameBus.emit('command', cmd);
   }, []);
   const challenge = config.challengeId ? CHALLENGES_BY_ID[config.challengeId] : undefined;
+  const boss = config.bossId ? BOSSES_BY_ID[config.bossId] : undefined;
 
   // Mount the engine once per match configuration.
   useEffect(() => {
@@ -80,6 +82,7 @@ export function MatchScreen({ config, onComplete }: Props) {
       // Rewards, stats and tutorial completion are one profile transition.
       const enriched = finishMatch(result, map, challenge, {
         completedTutorial: config.tutorial,
+        boss,
       });
       onCompleteRef.current(enriched);
     });
@@ -91,7 +94,7 @@ export function MatchScreen({ config, onComplete }: Props) {
       offCodex();
       offEnd();
     };
-  }, [config.tutorial, finishMatch, recordSighting, map, challenge]);
+  }, [boss, config.tutorial, finishMatch, recordSighting, map, challenge]);
 
 
   // Abandoning runs the engine's end-of-match path, so it produces exactly one

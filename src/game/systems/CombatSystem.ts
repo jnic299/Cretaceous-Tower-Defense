@@ -142,13 +142,15 @@ export class CombatSystem {
       u.buffs.range = 1;
     }
 
+    // A suppressed source projects nothing: being knocked offline has to cost
+    // the player the aura too, or stunning a support unit would be harmless.
     const sources: { x: number; y: number; buff: NonNullable<AttackSpec['buff']> }[] = [];
     for (const unit of this.defenders) {
       const buff = unit.spec.attack.buff;
-      if (buff) sources.push({ x: unit.x, y: unit.y, buff });
+      if (buff && !unit.isStunned(this.now)) sources.push({ x: unit.x, y: unit.y, buff });
     }
     for (const fixture of this.fixtures) {
-      if (fixture.alive && fixture.def.buff) {
+      if (fixture.alive && fixture.def.buff && !fixture.isStunned(this.now)) {
         sources.push({ x: fixture.x, y: fixture.y, buff: fixture.def.buff });
       }
     }
@@ -212,6 +214,9 @@ export class CombatSystem {
   }
 
   private updateUnit(unit: DefenderUnit, now: number, deltaMs: number): void {
+    // Suppressed by a blast: it keeps its target but will not shoot, and an
+    // aircraft keeps flying its beat with the bomb bay shut.
+    if (unit.isStunned(now)) return;
     const attack = unit.spec.attack;
     const range = unit.effectiveRange;
     const minRange = attack.minRange ?? 0;
@@ -240,6 +245,11 @@ export class CombatSystem {
   }
 
   private updateHero(hero: HeroUnit, now: number, deltaMs: number): void {
+    if (hero.isStunned(now)) {
+      // A silenced beacon cannot hold anything, so its captives walk.
+      if (this.luredHeld.length > 0) this.releaseLured(now);
+      return;
+    }
     const attack = hero.def.attack;
     const range = hero.effectiveRange;
     const ignoreLos = attack.pattern === 'lob';
@@ -769,6 +779,7 @@ export class CombatSystem {
   private updateFixtures(now: number, deltaMs: number): void {
     for (const fixture of this.fixtures) {
       if (!fixture.alive) continue;
+      if (fixture.isStunned(now)) continue;
       // No fixture is on a countdown, so nothing here reads the clock to decide
       // whether one is still standing: a fixture is spent only by the work the
       // cases below do, which is why an idle one survives indefinitely.

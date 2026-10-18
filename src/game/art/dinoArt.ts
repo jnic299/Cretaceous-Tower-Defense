@@ -27,8 +27,13 @@ interface Palette {
   mark: number;
 }
 
-function palette(tier: TierDef): Palette {
-  const base = tier.color;
+/**
+ * Hide colour normally comes from the tier, because colour is how durability
+ * is read at a glance. A species may override it only when it arrives alone
+ * and there is no tier comparison to make — see `SpeciesDef.hide`.
+ */
+function palette(tier: TierDef, hide?: number): Palette {
+  const base = hide ?? tier.color;
   return {
     base,
     light: shade(base, 0.24),
@@ -296,6 +301,102 @@ function drawCrown(
   }
 }
 
+
+/**
+ * Hardware strapped across the shoulders. Drawn after the torso so it reads as
+ * bolted on rather than grown, and aimed slightly up and back along the spine
+ * the way a field gun sits on a carriage.
+ */
+function drawBackMount(
+  g: Phaser.GameObjects.Graphics,
+  body: DinoBodySpec,
+  p: Palette,
+  bodyX: number,
+  bodyY: number,
+): void {
+  if (body.backMount !== 'cannon') return;
+
+  const metal = 0x6e7681;
+  const metalLight = shade(metal, 0.3);
+  const metalDark = shade(metal, -0.42);
+  const deckX = bodyX - body.bodyLength * 0.1;
+  const deckY = bodyY - body.bodyWidth * 0.66;
+  const deckLen = body.bodyLength * 1.25;
+
+  // Two cinch straps over the shoulders. Drawn as short bands hugging the top
+  // of the torso rather than full rings, which read as a ribcage.
+  for (const sx of [-deckLen * 0.3, deckLen * 0.26]) {
+    g.lineStyle(2.2, p.outline, 0.7);
+    g.beginPath();
+    g.arc(deckX + sx, bodyY, body.bodyWidth * 0.78, Math.PI * 1.18, Math.PI * 1.82);
+    g.strokePath();
+  }
+  g.lineStyle(0, 0, 0);
+
+  g.fillStyle(metalDark, 1);
+  g.fillRoundedRect(deckX - deckLen * 0.5, deckY - 3.2, deckLen, 7.4, 2.4);
+  g.fillStyle(metal, 1);
+  g.fillRoundedRect(deckX - deckLen * 0.46, deckY - 4.4, deckLen * 0.92, 5.6, 2);
+
+  // Breech block, then the barrel raised over the animal's shoulders.
+  const breechX = deckX - deckLen * 0.12;
+  const breechY = deckY - 7.5;
+  g.fillStyle(metalDark, 1);
+  g.fillRoundedRect(breechX - 9, breechY - 5.5, 19, 12, 3);
+  g.fillStyle(metalLight, 1);
+  g.fillRoundedRect(breechX - 7.5, breechY - 4.4, 13, 4.6, 2);
+
+  // Laid back over the tail rather than forward: a gun mounted behind the
+  // shoulders has to clear its own animal's neck, and this one's neck is the
+  // tallest thing on the map.
+  const elevation = Math.PI + 0.34;
+  const barrelLen = body.bodyLength * 1.45;
+  const bx = Math.cos(elevation);
+  const by = Math.sin(elevation);
+  const tipX = breechX + bx * barrelLen;
+  const tipY = breechY + by * barrelLen;
+  const nx = -by;
+  const ny = bx;
+  const halfW = 3.1;
+  poly(
+    g,
+    [
+      { x: breechX + nx * halfW, y: breechY + ny * halfW },
+      { x: tipX + nx * halfW * 0.78, y: tipY + ny * halfW * 0.78 },
+      { x: tipX - nx * halfW * 0.78, y: tipY - ny * halfW * 0.78 },
+      { x: breechX - nx * halfW, y: breechY - ny * halfW },
+    ],
+    metal,
+    metalDark,
+    1.5,
+  );
+  // Muzzle brake.
+  g.fillStyle(metalDark, 1);
+  g.fillCircle(tipX, tipY, 3.6);
+  g.fillStyle(0x2a2e33, 1);
+  g.fillCircle(tipX + bx * 0.6, tipY + by * 0.6, 1.9);
+
+  // Recuperator riding along the top of the barrel, and a shell in the rack.
+  g.fillStyle(metalLight, 0.9);
+  poly(
+    g,
+    [
+      { x: breechX + nx * 4.6, y: breechY + ny * 4.6 },
+      { x: breechX + bx * barrelLen * 0.46 + nx * 4.6, y: breechY + by * barrelLen * 0.46 + ny * 4.6 },
+      { x: breechX + bx * barrelLen * 0.46 + nx * 1.6, y: breechY + by * barrelLen * 0.46 + ny * 1.6 },
+      { x: breechX + nx * 1.6, y: breechY + ny * 1.6 },
+    ],
+    metalLight,
+    undefined,
+    0,
+    0.9,
+  );
+  g.fillStyle(0xd9a441, 1);
+  g.fillRoundedRect(deckX + deckLen * 0.22, deckY - 8.5, 5, 7, 1.6);
+  g.fillStyle(shade(0xd9a441, -0.35), 1);
+  g.fillRect(deckX + deckLen * 0.22, deckY - 3.2, 5, 1.8);
+}
+
 /**
  * Draws one walk-cycle frame of a species at a tier. Faces +x, centred on
  * (cx, cy). Everything is derived from the species' body spec, so a new
@@ -310,7 +411,7 @@ function drawDino(
   frame: number,
 ): void {
   const b = species.body;
-  const p = palette(tier);
+  const p = palette(tier, species.hide);
   const phase = (frame / DINO_FRAMES) * Math.PI * 2;
   const swing = Math.sin(phase);
   const swing2 = Math.sin(phase + Math.PI);
@@ -469,15 +570,22 @@ function drawDino(
     }
   }
 
+  drawBackMount(g, b, p, bodyX, bodyY);
+
   // ---- Neck and head ----------------------------------------------------
   const neckBaseX = bodyX + b.bodyLength * 0.8;
+  const neckRise = (b.neckRise ?? 0) * b.neckLength;
   const headX = neckBaseX + b.neckLength + b.headLength * 0.45;
-  const headY = bodyY - bob * 0.4;
+  const headY = bodyY - neckRise - bob * 0.4;
   poly(
     g,
     ribbon([
-      { x: neckBaseX - 2, y: bodyY, w: b.neckWidth * 1.15 },
-      { x: neckBaseX + b.neckLength * 0.5, y: bodyY - b.neckWidth * 0.18, w: b.neckWidth },
+      { x: neckBaseX - 2, y: bodyY, w: b.neckWidth * 1.35 },
+      {
+        x: neckBaseX + b.neckLength * 0.5,
+        y: bodyY - neckRise * 0.38 - b.neckWidth * 0.18,
+        w: b.neckWidth,
+      },
       { x: neckBaseX + b.neckLength, y: headY, w: b.neckWidth * 0.92 },
     ]),
     p.base,
@@ -566,7 +674,9 @@ function drawDino(
 export function dinoTextureSize(species: SpeciesDef): { w: number; h: number } {
   const b = species.body;
   const w = (b.bodyLength * 2 + b.tailLength + b.neckLength + b.headLength) * 1.25 + 24;
-  const h = Math.max(b.bodyWidth * 4.6, b.legLength * 3.4, b.headWidth * 4.4) + 24;
+  const neckRise = (b.neckRise ?? 0) * b.neckLength;
+  const h =
+    Math.max(b.bodyWidth * 4.6, b.legLength * 3.4, b.headWidth * 4.4, (neckRise + b.headWidth) * 2.6) + 24;
   return { w: Math.ceil(w), h: Math.ceil(h) };
 }
 

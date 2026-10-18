@@ -1242,3 +1242,102 @@
   border-top: 1px solid var(--line);
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.35), transparent);
 }
+
+/* ------------------------------------------------------------------ */
+/* The Boss Challenges                                                 */
+/* ------------------------------------------------------------------ */
+
+/* Top right of the title screen, clear of the centred brand and nav. */
+.title__boss-toggle {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: rgba(10, 14, 18, 0.72);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.title__boss-toggle:hover,
+.title__boss-toggle:focus-visible {
+  border-color: rgba(255, 122, 92, 0.6);
+  color: var(--ink);
+  background: rgba(20, 12, 12, 0.85);
+}
+
+.title__boss-toggle.is-armed {
+  border-color: rgba(255, 122, 92, 0.75);
+  background: rgba(40, 14, 10, 0.8);
+  box-shadow: 0 0 20px rgba(214, 74, 46, 0.25);
+}
+
+.title__boss-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.title__boss-state {
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.title__boss-toggle.is-armed .title__boss-state {
+  color: var(--rust);
+}
+
+.bosses__armed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(255, 122, 92, 0.1);
+  border: 1px solid rgba(255, 122, 92, 0.34);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.bosses__armed strong {
+  color: var(--rust);
+}
+
+/* One boss sits centred rather than stranded in a left-aligned grid; several
+   wrap like the armory. */
+.bosses__grid {
+  grid-template-columns: repeat(auto-fit, minmax(330px, 420px));
+  justify-content: center;
+}
+
+.boss-card.is-armed {
+  border-color: rgba(255, 122, 92, 0.6);
+  box-shadow: 0 0 24px rgba(214, 74, 46, 0.18);
+}
+
+.boss-card__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 70%, rgba(255, 122, 92, 0.12), transparent 70%);
+  overflow: hidden;
+}
+
+.boss-card__reward {
+  font-size: 11px;
+  color: var(--ink-dim);
+}

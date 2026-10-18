@@ -1,9 +1,11 @@
-import type { ChallengeDef, MapDef, MatchResult } from '../game/types';
+import type { BossDef, ChallengeDef, MapDef, MatchResult } from '../game/types';
 import type { PlayerProfile } from '../persistence/schema';
 import { computeRewards } from './rewards';
 import { emptyMapResult } from './profile';
 
 export interface MatchCompletionOptions {
+  /** The Boss Challenge armed for the run that just ended, if any. */
+  boss?: BossDef;
   /**
    * Set when the run that just ended was the guided first match. Folded into
    * the same transition as the rewards so it cannot be overwritten by a
@@ -57,6 +59,19 @@ export function applyMatchResult(
     },
   };
 
+  // A Boss Challenge is recorded per map: putting T.O.D.D. down on Research
+  // Outpost says nothing about whether he has been beaten on Caldera.
+  const bossResults = { ...profile.bossResults };
+  const boss = options.boss;
+  if (boss) {
+    const prev = bossResults[boss.id] ?? { defeatedOn: [], attempts: 0 };
+    const defeated = result.victory && !prev.defeatedOn.includes(map.id);
+    bossResults[boss.id] = {
+      defeatedOn: defeated ? [...prev.defeatedOn, map.id] : prev.defeatedOn,
+      attempts: prev.attempts + 1,
+    };
+  }
+
   const challengeResults = { ...profile.challengeResults };
   if (challenge) {
     const prev = challengeResults[challenge.id] ?? { completed: false, bestWave: 0, plays: 0 };
@@ -75,11 +90,18 @@ export function applyMatchResult(
     kills[id] = (kills[id] ?? 0) + (count ?? 0);
   }
 
+  // Paid once per map, the first time this boss is actually put down there.
+  const bossAmber =
+    boss && result.victory && !(profile.bossResults[boss.id]?.defeatedOn ?? []).includes(map.id)
+      ? boss.amberReward
+      : 0;
+
   const next: PlayerProfile = {
     ...profile,
-    amber: profile.amber + rewards.amber,
+    amber: profile.amber + rewards.amber + bossAmber,
     mapResults,
     challengeResults,
+    bossResults,
     codex: { seen: [...seen], kills },
     stats: {
       ...profile.stats,
@@ -89,7 +111,7 @@ export function applyMatchResult(
       wins: profile.stats.wins + (result.victory ? 1 : 0),
       losses: profile.stats.losses + (result.victory ? 0 : 1),
       bosses: profile.stats.bosses + result.bossesDefeated,
-      amberEarned: profile.stats.amberEarned + rewards.amber,
+      amberEarned: profile.stats.amberEarned + rewards.amber + bossAmber,
       supplySpent: profile.stats.supplySpent + Math.max(0, result.supplySpent ?? 0),
       unitsPlaced: profile.stats.unitsPlaced + Math.max(0, result.unitsPlaced ?? 0),
       upgrades: profile.stats.upgrades + Math.max(0, result.upgradesPurchased ?? 0),
@@ -105,7 +127,7 @@ export function applyMatchResult(
     result: {
       ...result,
       stars: rewards.stars,
-      amberEarned: rewards.amber,
+      amberEarned: rewards.amber + bossAmber,
       amberBreakdown: rewards.breakdown,
       newlyUnlockedStars: rewards.newStars,
     },

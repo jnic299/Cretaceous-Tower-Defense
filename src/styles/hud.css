@@ -849,3 +849,147 @@
     height: 66px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Boss Meter                                                          */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Sits across the top of the field, under the wave bar. A Boss Challenge
+ * animal has no bar over its head, so this is the only read on it — it has to
+ * be legible without the player looking away from their own line.
+ */
+.boss-meter {
+  position: absolute;
+  top: calc(var(--hud-top) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100% - 48px));
+  padding: 8px 14px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(14, 10, 12, 0.92), rgba(14, 10, 12, 0.76));
+  border: 1px solid rgba(255, 122, 92, 0.42);
+  box-shadow: var(--shadow-2), 0 0 24px rgba(214, 74, 46, 0.18);
+  z-index: 22;
+  pointer-events: none;
+}
+
+.boss-meter__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.boss-meter__id {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.boss-meter__name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rust);
+  white-space: nowrap;
+}
+
+.boss-meter__title {
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boss-meter__status {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.boss-meter__flag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-family: var(--font-display);
+}
+
+.boss-meter__flag--incoming {
+  color: var(--amber);
+  background: rgba(255, 191, 71, 0.16);
+  border: 1px solid rgba(255, 191, 71, 0.4);
+  animation: boss-warn 0.75s ease-in-out infinite;
+}
+
+.boss-meter__flag--suppressed {
+  color: var(--rust);
+  background: rgba(255, 122, 92, 0.14);
+  border: 1px solid rgba(255, 122, 92, 0.38);
+}
+
+@keyframes boss-warn {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-meter__flag--incoming {
+    animation: none;
+  }
+}
+
+.boss-meter__hp {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.boss-meter__hp em {
+  font-style: normal;
+  color: var(--ink-faint);
+}
+
+.boss-meter__track {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.boss-meter__fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 160ms linear;
+}
+
+.boss-meter__fill.is-healthy {
+  background: linear-gradient(90deg, var(--rust-deep), var(--rust));
+}
+
+.boss-meter__fill.is-hurt {
+  background: linear-gradient(90deg, var(--amber-deep), var(--amber));
+}
+
+.boss-meter__fill.is-critical {
+  background: linear-gradient(90deg, var(--jade-deep), var(--jade));
+}
+
+.boss-meter__notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.5);
+}
