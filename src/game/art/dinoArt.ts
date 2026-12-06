@@ -292,6 +292,36 @@ function drawCrown(
       }
       return;
     }
+    case 'fans': {
+      // A single row of big upright plates down the spine, alternating to
+      // either side of it. The whole silhouette of a Stegosaurus is this row,
+      // so the plates are drawn tall and the body behind them is plain.
+      const count = 7;
+      const len = body.bodyLength;
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const x = bodyX - len * 0.78 + t * len * 1.56;
+        // Tallest over the hips, tapering towards neck and tail.
+        const h = body.bodyWidth * (0.5 + Math.sin(t * Math.PI) * 1.05);
+        // Narrower than the gap between them, so they read as separate plates
+        // rather than running together into a sail.
+        const w = len * 0.085 * (0.6 + Math.sin(t * Math.PI) * 0.7);
+        const lean = (i % 2 === 0 ? 1 : -1) * body.bodyWidth * 0.16;
+        poly(
+          g,
+          [
+            { x: x - w, y: bodyY - body.bodyWidth * 0.52 },
+            { x: x - w * 0.45 + lean * 0.3, y: bodyY - body.bodyWidth * 0.52 - h },
+            { x: x + w * 0.5 + lean * 0.3, y: bodyY - body.bodyWidth * 0.52 - h * 0.86 },
+            { x: x + w, y: bodyY - body.bodyWidth * 0.52 },
+          ],
+          i % 2 === 0 ? p.light : p.dark,
+          p.outline,
+          1.5,
+        );
+      }
+      break;
+    }
     case 'plates': {
       // Ankylosaurus: overlapping osteoderm rows across the back.
       const len = body.bodyLength;
@@ -482,6 +512,32 @@ function drawDino(
         p.claw,
         p.outline,
         0.9,
+      );
+    }
+  } else if (b.tailTip === 'spikes') {
+    // Thagomizer: four long spikes off the last stretch of tail.
+    const tip = tailSpine[tailSpine.length - 1];
+    const prev = tailSpine[tailSpine.length - 2];
+    const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+    for (let i = 0; i < 4; i++) {
+      const side = i < 2 ? 1 : -1;
+      const back = i % 2 === 0 ? 0 : b.tailWidth * 1.6;
+      const base = {
+        x: tip.x + Math.cos(ang) * back * 0.6,
+        y: tip.y + Math.sin(ang) * back * 0.6,
+      };
+      const out = ang + side * 1.05;
+      const reach = b.tailWidth * (3.4 - (i % 2) * 0.7);
+      poly(
+        g,
+        [
+          { x: base.x - Math.sin(ang) * side * b.tailWidth * 0.5, y: base.y + Math.cos(ang) * side * b.tailWidth * 0.5 },
+          { x: base.x + Math.cos(out) * reach, y: base.y + Math.sin(out) * reach },
+          { x: base.x + Math.cos(ang) * b.tailWidth * 0.9, y: base.y + Math.sin(ang) * b.tailWidth * 0.9 },
+        ],
+        p.claw,
+        p.outline,
+        1.1,
       );
     }
   } else if (b.tailTip === 'fin') {

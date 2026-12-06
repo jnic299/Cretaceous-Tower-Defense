@@ -226,7 +226,7 @@ wave composition and challenge modifiers, the end-of-match reducer, and the
 integrity of the balance tables themselves.
 
 `tests/dataIntegrity.test.ts` parameterises ten of its declarations over the
-four maps, which is why Vitest reports more cases than there are `it()` calls.
+five maps, which is why Vitest reports more cases than there are `it()` calls.
 
 `tests/simulationTiming.test.ts` drives the real `Dino`, `DefenderUnit` and
 `CombatSystem` headlessly and asserts the core guarantee: **2x and 3x run the

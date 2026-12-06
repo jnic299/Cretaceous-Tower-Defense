@@ -350,7 +350,8 @@ export type SpeciesId =
   | 'parasaurolophus'
   | 'tyrannosaurus'
   | 'spinosaurus'
-  | 'mamenchisaurus';
+  | 'mamenchisaurus'
+  | 'stegosaurus';
 
 export type DinoTrait =
   | 'pack' // arrives in numbers
@@ -380,10 +381,10 @@ export interface DinoBodySpec {
   legPairs: number;
   stance: 'biped' | 'quadruped';
   /** Distinguishing feature drawn on top of the base silhouette. */
-  crown: 'none' | 'frill' | 'crest' | 'dome' | 'sail' | 'plates' | 'horns' | 'tube';
+  crown: 'none' | 'frill' | 'crest' | 'dome' | 'sail' | 'plates' | 'fans' | 'horns' | 'tube';
   spines: number;
   /** Tail club / spikes. */
-  tailTip: 'none' | 'club' | 'fin';
+  tailTip: 'none' | 'club' | 'fin' | 'spikes';
   /** Hardware strapped to the torso, drawn over the body. */
   backMount?: 'none' | 'cannon';
   /**

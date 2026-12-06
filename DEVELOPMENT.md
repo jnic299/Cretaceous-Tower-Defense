@@ -41,12 +41,13 @@ survives a page refresh.
 - Pooled projectiles with swept collision, so fast rounds cannot tunnel
 
 **Content**
-- Four maps: Research Outpost, Delta Wetlands, Caldera Station, Fossil Canyon
-- Eleven species across six durability tiers
+- Five maps: Research Outpost, Delta Wetlands, Caldera Station, Basalt Coil,
+  Fossil Canyon
+- Twelve species across six durability tiers
 - Nine defenders (one of them airborne), five turrets, four fixtures, four heroes
 - Six challenges with data-driven rule modifiers
 - The Boss Challenges: an optional extra round on any map, starting with T.O.D.D.
-- 60 hand-authored waves with boss finales
+- 76 hand-authored waves with boss finales
 
 **Presentation**
 - Fully procedural art: dinosaurs from body specs, units as base + rotating
@@ -62,8 +63,8 @@ survives a page refresh.
 - Save migration (v1 → v2) with defensive normalisation
 
 **Testing**
-- 308 written `it()` declarations, executing as 341 cases (`tests/dataIntegrity`
-  parameterises 10 of them over the four maps). Run `npm test` to reproduce.
+- 321 written `it()` declarations, executing as 365 cases (`tests/dataIntegrity`
+  parameterises 10 of them over the five maps). Run `npm test` to reproduce.
 - A committed Playwright smoke suite: 11 browser tests, `npm run test:e2e`
 
 ---
@@ -177,7 +178,7 @@ shape — the level is losable and the win is earned.
 - **No pause menu restart.** Abandoning returns to map select; the results
   screen offers a replay.
 - **Wave composition is hand-authored, not generated.** Sixty waves are tuned
-  by hand, which is the right call for four maps and would not scale to forty.
+  by hand, which is the right call for five maps and would not scale to forty.
 
 ---
 
@@ -217,6 +218,14 @@ inspector. They began losing condition only once wave 1 arrived and they had
 animals to hold. The Armory card for a fixture now reads its integrity (420 for
 the Decoy, "Permanent" for the Shock Fence and Supply Cache) where it used to
 read a lifetime.
+
+Checked again in the browser for v1.12: the map select screen lists Research
+Outpost, Delta Wetlands, Caldera Station, Basalt Coil, Fossil Canyon in that
+order; the coil renders with its route crossing itself, basalt stacks ringing
+the circle and lava inside it; and running the finale (on a temporarily
+shortened wave table, restored afterwards) put the crimson Stegosaurus on the
+straight with a column of bone-white Skeleton raptors coming down the loop
+behind it, under a HUD reading THE CRIMSON ARMORED ONE. No console errors.
 
 Checked again in the browser for v1.11: the codex durability ladder shows six
 rungs — Verdant, Cobalt, Skeleton, Amberhide, Crimson, Obsidian — with the
@@ -278,6 +287,49 @@ rather than a reaction to two bot runs.
 ---
 
 ## Changelog
+
+**v1.12 — Basalt Coil, and the Crimson Armored One**
+
+A fifth map, slotted in second to last, between Caldera Station and Fossil
+Canyon. It exists to give the Skeleton tier a stage.
+
+- **One route, and it is a loop.** The approach runs straight across the
+  field, ramps into a full circle and comes back down across its own track
+  before running on to the ring. The crossing is real, not decorative: the two
+  stretches overlap within the corridor half-width and are 1,494px apart along
+  a 2,738px route, so a position beside it covers the lane twice. That is the
+  best real estate on the map and the first thing a player should find. A test
+  asserts it from the resampled geometry the game actually walks, because if
+  the crossing ever stopped being a crossing nothing else in the data would
+  notice.
+- **The ground inside the coil is an island.** Everything placed there is in
+  range of the whole circle, and it is ringed by the route, so there is no
+  retreat from it. A lava pool takes a bite out of the middle of it, which is
+  what stops it being simply the right answer.
+- **Rocky, as the brief asked.** Eleven basalt stacks ring the outside of the
+  circle; they block line of sight as well as placement, so the long shots the
+  open middle seems to offer mostly are not there. With the lava, terrain
+  denies about 38% of the off-route field and leaves 477 buildable cells —
+  shaped, not starved.
+- **Skeleton in 14 of its 16 waves,** and it is the tier the map leads with:
+  wave 1 is nothing else. The quickest tier in the game against the longest
+  route in the game is the pairing the map is built on.
+- **The Crimson Armored One** closes it: a single Crimson Stegosaurus, 14,375
+  health behind 30 armour, with an escort. `stegosaurus` is a new species —
+  plated bulwark, armour first and bulk second — drawn with a new `fans` crown
+  (a row of upright dorsal plates) and a new `spikes` tail tip (the
+  thagomizer), both mirrored into the SVG silhouette so the codex agrees with
+  the battlefield. It is fielded at Crimson and no other tier, which a test
+  pins, and it is the heaviest animal on its own map and every map before it.
+- **Load: 251k against Caldera's 196k and Fossil Canyon's 393k,** so it splits
+  what used to be a single 2.0x step into 1.28x and 1.57x. Unlock 675 Amber at
+  7 stars, between Caldera's 550/5 and Fossil Canyon's 800/8.
+- **`tests/basaltCoil.test.ts` is new** (13 cases) covering the crossing, the
+  route length, the island, the terrain balance, where the map sits in the
+  ladder, the Skeleton share, and the boss. The crossing and length tests were
+  confirmed to fail against a straightened route.
+
+---
 
 **v1.11 — the Skeleton tier**
 

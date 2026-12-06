@@ -3,7 +3,7 @@ import { createProfile, totalStars, mapAvailability, emptyMapResult } from '../s
 import { computeRewards, starsFor, STAR_THRESHOLDS, AMBER_PER_WAVE, AMBER_PER_BOSS } from '../src/progression/rewards';
 import { applyMatchResult } from '../src/progression/applyResult';
 import { applyUnlock, canUnlock, describeUnlock } from '../src/progression/unlocks';
-import { RESEARCH_OUTPOST, DELTA_WETLANDS } from '../src/game/data/maps';
+import { MAPS, RESEARCH_OUTPOST, DELTA_WETLANDS } from '../src/game/data/maps';
 import { CHALLENGES_BY_ID } from '../src/game/data/challenges';
 import type { MatchResult } from '../src/game/types';
 
@@ -224,7 +224,7 @@ describe('unlocks', () => {
 
   it('reports availability for every map', () => {
     const rows = mapAvailability(createProfile());
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(MAPS.length);
     expect(rows[0].unlocked).toBe(true);
     expect(rows[1].unlocked).toBe(false);
   });

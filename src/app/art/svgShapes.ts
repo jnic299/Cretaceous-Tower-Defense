@@ -161,6 +161,27 @@ export function buildDinoSilhouette(b: DinoBodySpec): DinoSilhouette {
         b.headWidth * 0.32
       } Z`;
       break;
+    case 'fans': {
+      const len = b.bodyLength;
+      const parts: string[] = [];
+      const count = 7;
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        const x = bodyX - len * 0.78 + u * len * 1.56;
+        const h = b.bodyWidth * (0.5 + Math.sin(u * Math.PI) * 1.05);
+        // Wider than the canvas plates: the silhouette is a single flat colour,
+        // so thin plates read as a comb rather than as a row of fans.
+        const w = len * 0.14 * (0.6 + Math.sin(u * Math.PI) * 0.7);
+        const top = -b.bodyWidth * 0.52 - h;
+        parts.push(
+          `M ${(x - w).toFixed(1)} ${(-b.bodyWidth * 0.52).toFixed(1)} L ${(x - w * 0.45).toFixed(1)} ${top.toFixed(1)} L ${(
+            x + w * 0.5
+          ).toFixed(1)} ${(top + h * 0.14).toFixed(1)} L ${(x + w).toFixed(1)} ${(-b.bodyWidth * 0.52).toFixed(1)} Z`,
+        );
+      }
+      crown = parts.join(' ');
+      break;
+    }
     case 'plates': {
       const len = b.bodyLength;
       const parts: string[] = [];

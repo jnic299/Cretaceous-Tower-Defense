@@ -352,9 +352,9 @@ describe('fixtures', () => {
 });
 
 describe('maps', () => {
-  it('ships four maps with distinct ids and rising difficulty', () => {
-    expect(MAPS).toHaveLength(4);
-    expect(new Set(MAPS.map((m) => m.id)).size).toBe(4);
+  it('ships five maps with distinct ids and rising difficulty', () => {
+    expect(MAPS).toHaveLength(5);
+    expect(new Set(MAPS.map((m) => m.id)).size).toBe(MAPS.length);
     for (let i = 1; i < MAPS.length; i++) {
       expect(MAPS[i].difficulty).toBeGreaterThanOrEqual(MAPS[i - 1].difficulty);
       expect(MAPS[i].starsRequired).toBeGreaterThanOrEqual(MAPS[i - 1].starsRequired);

@@ -480,6 +480,50 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
         'Someone bolted a field gun to a seventy-foot herbivore and filed the paperwork afterwards. It does not aim at the fence. It aims at whatever is shooting at it.',
     },
   },
+  stegosaurus: {
+    id: 'stegosaurus',
+    name: 'Stegosaurus',
+    designation: 'Plated bulwark',
+    // Armour first and bulk second, in the Ankylosaurus mould but far heavier
+    // on both counts: this is the animal the Basalt Coil finale is built
+    // around. At Crimson that is 14,375 health behind 30 armour, met with a
+    // full board standing and a whole loop of road to cross. It is fielded at
+    // that tier and no other.
+    baseHp: 1250,
+    baseSpeed: 28,
+    armor: 24,
+    objectiveDamage: 38,
+    bounty: 95,
+    traits: ['armored', 'steadfast', 'rally'],
+    body: {
+      length: 104,
+      bodyWidth: 32,
+      bodyLength: 44,
+      neckLength: 16,
+      neckWidth: 11,
+      headLength: 13,
+      headWidth: 8,
+      jaw: 2.2,
+      tailLength: 42,
+      tailWidth: 9,
+      legLength: 20,
+      legWidth: 7.5,
+      legPairs: 2,
+      stance: 'quadruped',
+      crown: 'fans',
+      spines: 0,
+      tailTip: 'spikes',
+      bobAmount: 0.3,
+    },
+    codex: {
+      threat: 'Extreme against small arms',
+      speedLabel: 'Very slow',
+      durabilityLabel: 'Heavily plated',
+      trait: 'Plating turns rapid fire aside; speeds up as it is hurt',
+      blurb:
+        'The plates are not for show, though they are also for show. Bring something that punches through, and bring it early.',
+    },
+  },
 };
 
 export const SPECIES_ORDER: SpeciesId[] = [
@@ -494,6 +538,7 @@ export const SPECIES_ORDER: SpeciesId[] = [
   'spinosaurus',
   'tyrannosaurus',
   'mamenchisaurus',
+  'stegosaurus',
 ];
 
 export function getSpecies(id: SpeciesId): SpeciesDef {
