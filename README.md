@@ -66,10 +66,10 @@ Requires Node 20 or newer.
 
 ### Reading the battlefield
 
-Dinosaur colour communicates durability — green, blue, orange, red, obsidian —
-but never on its own. Each tier also carries a rank pip count beside its health
-bar and a distinct silhouette marking (plain, speckled, striped, chevroned,
-crackled), so the tier reads without colour vision. **Settings → High-contrast
+Dinosaur colour communicates durability — green, blue, bone, orange, red,
+obsidian — but never on its own. Each tier also carries a rank pip count beside
+its health bar and a distinct silhouette marking (plain, speckled, ribcage,
+striped, chevroned, crackled), so the tier reads without colour vision. **Settings → High-contrast
 tiers** shows every health bar at all times.
 
 ---

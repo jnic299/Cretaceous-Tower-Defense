@@ -29,15 +29,15 @@ export interface Rect {
 /* Enemy tiers                                                         */
 /* ------------------------------------------------------------------ */
 
-export type TierId = 'green' | 'blue' | 'orange' | 'red' | 'obsidian';
+export type TierId = 'green' | 'blue' | 'skeleton' | 'orange' | 'red' | 'obsidian';
 
 /** Silhouette markings double as a non-colour durability cue. */
-export type TierPattern = 'plain' | 'speckle' | 'stripe' | 'chevron' | 'crackle';
+export type TierPattern = 'plain' | 'speckle' | 'bone' | 'stripe' | 'chevron' | 'crackle';
 
 export interface TierDef {
   id: TierId;
   name: string;
-  /** 1..5, drives the pip count shown above the health bar. */
+  /** 1..6, drives the pip count shown above the health bar. */
   rank: number;
   hpMultiplier: number;
   speedMultiplier: number;

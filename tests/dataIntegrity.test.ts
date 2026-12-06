@@ -40,6 +40,29 @@ describe('tiers', () => {
     expect(boostTier('obsidian', 3)).toBe('obsidian');
     expect(boostTier('green', -5)).toBe('green');
   });
+
+  it('puts Skeleton between Cobalt and Amberhide on every durability axis', () => {
+    const blue = TIERS.blue;
+    const skeleton = TIERS.skeleton;
+    const orange = TIERS.orange;
+    for (const axis of ['hpMultiplier', 'bountyMultiplier', 'armorBonus', 'scaleMultiplier'] as const) {
+      expect(skeleton[axis], axis).toBeGreaterThan(blue[axis]);
+      expect(skeleton[axis], axis).toBeLessThan(orange[axis]);
+    }
+    // And it occupies the rung between them, so a tier boost steps through it.
+    expect(boostTier('blue', 1)).toBe('skeleton');
+    expect(boostTier('skeleton', 1)).toBe('orange');
+    expect(boostTier('orange', -1)).toBe('skeleton');
+  });
+
+  it('leaves Skeleton the quickest tier, which is the one place it breaks step', () => {
+    // Deliberate: there is far less of it to carry. If this ever stops being
+    // true the tier has lost the only thing that is not interpolation.
+    for (const id of TIER_ORDER) {
+      if (id === 'skeleton') continue;
+      expect(TIERS.skeleton.speedMultiplier, id).toBeGreaterThan(TIERS[id].speedMultiplier);
+    }
+  });
 });
 
 describe('species', () => {
@@ -394,6 +417,17 @@ describe('maps', () => {
           }
         });
         expect(map.waves.at(-1)!.boss).toBe(true);
+      });
+
+      it('introduces Skeleton before the Amberhide step it smooths', () => {
+        // The rung exists to soften a jump from 2.35x to 5.4x health in one
+        // wave. Fielding it after the first Amberhide would defeat the point.
+        const firstOf = (tier: string) =>
+          map.waves.find((w) => w.groups.some((grp) => grp.tier === tier))?.index ?? Infinity;
+        const skeleton = firstOf('skeleton');
+        const orange = firstOf('orange');
+        expect(skeleton, `${map.id} fields no Skeleton`).toBeLessThan(Infinity);
+        if (orange < Infinity) expect(skeleton, map.id).toBeLessThan(orange);
       });
 
       it('escalates: the final wave is far tougher than the first', () => {

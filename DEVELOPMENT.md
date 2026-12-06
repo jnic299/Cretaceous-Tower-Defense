@@ -42,7 +42,7 @@ survives a page refresh.
 
 **Content**
 - Four maps: Research Outpost, Delta Wetlands, Caldera Station, Fossil Canyon
-- Eleven species across five durability tiers
+- Eleven species across six durability tiers
 - Nine defenders (one of them airborne), five turrets, four fixtures, four heroes
 - Six challenges with data-driven rule modifiers
 - The Boss Challenges: an optional extra round on any map, starting with T.O.D.D.
@@ -62,7 +62,7 @@ survives a page refresh.
 - Save migration (v1 → v2) with defensive normalisation
 
 **Testing**
-- 305 written `it()` declarations, executing as 335 cases (`tests/dataIntegrity`
+- 308 written `it()` declarations, executing as 341 cases (`tests/dataIntegrity`
   parameterises 10 of them over the four maps). Run `npm test` to reproduce.
 - A committed Playwright smoke suite: 11 browser tests, `npm run test:e2e`
 
@@ -218,6 +218,12 @@ animals to hold. The Armory card for a fixture now reads its integrity (420 for
 the Decoy, "Permanent" for the Shock Fence and Supply Cache) where it used to
 read a lifetime.
 
+Checked again in the browser for v1.11: the codex durability ladder shows six
+rungs — Verdant, Cobalt, Skeleton, Amberhide, Crimson, Obsidian — with the
+right health and pip count on each, and running Research Outpost to wave 8
+puts bone-white Skeleton raptors on the lane beside the Cobalt swarm, plainly
+distinct from it. No console errors.
+
 Checked again in the browser for v1.10: with Halcyon deployed and a wave on
 the lane, arming Skyhook Strike draws the chain of impact points along the
 route under the cursor, and firing it killed four of the five animals walking
@@ -272,6 +278,35 @@ rather than a reaction to two bot runs.
 ---
 
 ## Changelog
+
+**v1.11 — the Skeleton tier**
+
+A sixth durability tier, sitting between Cobalt and Amberhide.
+
+- **Skeleton: 3.6x health, +2 armour, 1.9x bounty, rank 3.** Every durability
+  axis interpolates between the two tiers it now separates, and Amberhide,
+  Crimson and Obsidian shift up a rank to make room.
+- **One place it breaks step: it is the quickest tier in the game**, at 1.12x
+  speed against Crimson's 1.06. There is far less of it to carry. That is the
+  only thing about it that is not interpolation, so a test pins it.
+- **It reads without its colour,** like every other tier: a ribcage marking —
+  a spine down the torso with ribs swept back off it — drawn by the new `bone`
+  pattern. The sweep is deliberate: upright ribs read as Amberhide's bars once
+  the colour is gone, which is exactly what the pattern system exists to
+  prevent.
+- **It is fielded where the ladder was steepest.** Every map used to step
+  straight from Cobalt to Amberhide, 2.35x to 5.4x health, in a single wave.
+  The first Amberhide group on each map is now a Skeleton group, and one later
+  Cobalt group is too, so the new rung always arrives before the step it
+  smooths. Measured: the wave that used to introduce Amberhide is 16-19%
+  lighter, the later wave 16-25% heavier, and each map's total load moves by
+  0.1-2.0% — the ladder is smoother, not longer.
+- **Three new tests**: the tier sits between Cobalt and Amberhide on every
+  axis and a tier boost steps through it; it is the quickest tier; and every
+  map fields it before its first Amberhide. All three were confirmed to fail
+  against data that breaks them.
+
+---
 
 **v1.10 — Skyhook Strike hits what it is aimed at**
 

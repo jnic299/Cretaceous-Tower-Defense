@@ -76,6 +76,34 @@ function drawMarkings(
       }
       return;
     }
+    case 'bone': {
+      // A ribcage showing through: a spine down the torso with ribs curving
+      // off it. Reads as bare bone in greyscale, which is the point of the
+      // pattern system — the tier must be legible without its colour.
+      const ribs = 6;
+      g.lineStyle(1.5, p.mark, 0.9);
+      g.beginPath();
+      g.moveTo(bodyX - bodyLen * 0.46, bodyY - bodyWid * 0.1);
+      g.lineTo(bodyX + bodyLen * 0.46, bodyY - bodyWid * 0.1);
+      g.strokePath();
+      for (let i = 0; i < ribs; i++) {
+        const t = i / (ribs - 1);
+        const x = bodyX - bodyLen * 0.42 + t * bodyLen * 0.84;
+        // Longest ribs over the middle of the chest, shorter at both ends.
+        const h = bodyWid * (0.45 + Math.sin(t * Math.PI) * 0.6);
+        for (const dir of [1, -1]) {
+          g.lineStyle(1.4, p.mark, 0.85);
+          g.beginPath();
+          g.moveTo(x, bodyY - bodyWid * 0.1);
+          // Swept well back, so the cage never reads as the Amberhide's
+          // upright bars when the colour is taken away.
+          g.lineTo(x - bodyLen * 0.07, bodyY + dir * h * 0.62);
+          g.lineTo(x - bodyLen * 0.155, bodyY + dir * h);
+          g.strokePath();
+        }
+      }
+      return;
+    }
     case 'stripe': {
       for (let i = 0; i < 5; i++) {
         const x = bodyX - bodyLen * 0.4 + (i / 4) * bodyLen * 0.8;

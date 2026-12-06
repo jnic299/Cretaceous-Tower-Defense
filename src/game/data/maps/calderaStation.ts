@@ -208,7 +208,7 @@ export const CALDERA_STATION: MapDef = {
     ]),
     wave(6, 74, [
       g('triceratops', 'green', 3, 2400, 0, 'northVent'),
-      g('compsognathus', 'orange', 14, 340, 1500, 'southFissure'),
+      g('compsognathus', 'skeleton', 14, 340, 1500, 'southFissure'),
     ], { name: 'Bulldozers' }),
     wave(7, 86, [
       g('carnotaurus', 'green', 3, 2200, 0, 'southFissure'),
@@ -216,7 +216,7 @@ export const CALDERA_STATION: MapDef = {
     ]),
     wave(8, 100, [
       g('pachycephalosaurus', 'blue', 4, 1700, 0, 'northVent'),
-      g('pachycephalosaurus', 'blue', 4, 1700, 900, 'southFissure'),
+      g('pachycephalosaurus', 'skeleton', 4, 1700, 900, 'southFissure'),
       g('dilophosaurus', 'orange', 5, 1000, 3600, 'northVent'),
     ], { name: 'Both Shelves' }),
     wave(9, 114, [

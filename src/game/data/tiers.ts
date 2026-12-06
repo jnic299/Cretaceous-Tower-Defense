@@ -34,10 +34,28 @@ export const TIERS: Record<TierId, TierDef> = {
     pattern: 'speckle',
     description: 'Adolescent. Noticeably harder to put down than it looks.',
   },
+  skeleton: {
+    id: 'skeleton',
+    name: 'Skeleton',
+    rank: 3,
+    // Sits between Cobalt and Amberhide on every durability axis. The one
+    // place it breaks step is speed: there is far less of it to carry, so it
+    // is the quickest thing on the map — harder to kill than a Cobalt and
+    // through the kill zone sooner.
+    hpMultiplier: 3.6,
+    speedMultiplier: 1.12,
+    bountyMultiplier: 1.9,
+    armorBonus: 2,
+    scaleMultiplier: 1.1,
+    color: 0xd9d3c0,
+    cssColor: '#d9d3c0',
+    pattern: 'bone',
+    description: 'Stripped to the frame and still coming. Nobody has volunteered an explanation.',
+  },
   orange: {
     id: 'orange',
     name: 'Amberhide',
-    rank: 3,
+    rank: 4,
     hpMultiplier: 5.4,
     speedMultiplier: 1.02,
     bountyMultiplier: 2.4,
@@ -51,7 +69,7 @@ export const TIERS: Record<TierId, TierDef> = {
   red: {
     id: 'red',
     name: 'Crimson',
-    rank: 4,
+    rank: 5,
     hpMultiplier: 11.5,
     speedMultiplier: 1.06,
     bountyMultiplier: 3.8,
@@ -65,7 +83,7 @@ export const TIERS: Record<TierId, TierDef> = {
   obsidian: {
     id: 'obsidian',
     name: 'Obsidian',
-    rank: 5,
+    rank: 6,
     hpMultiplier: 26,
     speedMultiplier: 0.96,
     bountyMultiplier: 6.5,
@@ -78,7 +96,7 @@ export const TIERS: Record<TierId, TierDef> = {
   },
 };
 
-export const TIER_ORDER: TierId[] = ['green', 'blue', 'orange', 'red', 'obsidian'];
+export const TIER_ORDER: TierId[] = ['green', 'blue', 'skeleton', 'orange', 'red', 'obsidian'];
 
 export function getTier(id: TierId): TierDef {
   return TIERS[id];

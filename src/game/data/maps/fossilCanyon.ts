@@ -234,14 +234,14 @@ export const FOSSIL_CANYON: MapDef = {
     ]),
     wave(3, 52, [
       g('dilophosaurus', 'blue', 5, 1100, 0, 'lowerWash'),
-      g('compsognathus', 'orange', 12, 380, 1200, 'upperCut'),
+      g('compsognathus', 'skeleton', 12, 380, 1200, 'upperCut'),
     ]),
     wave(4, 60, [
       g('pachycephalosaurus', 'blue', 4, 1800, 0, 'upperCut'),
       g('parasaurolophus', 'blue', 4, 1600, 1400, 'lowerWash'),
     ]),
     wave(5, 68, [
-      g('ankylosaurus', 'blue', 3, 2400, 0, 'lowerWash'),
+      g('ankylosaurus', 'skeleton', 3, 2400, 0, 'lowerWash'),
       g('velociraptor', 'orange', 7, 700, 1600, 'upperCut'),
     ], { name: 'Plated Column' }),
     wave(6, 78, [

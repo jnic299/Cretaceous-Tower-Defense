@@ -208,15 +208,15 @@ export const DELTA_WETLANDS: MapDef = {
       g('dilophosaurus', 'blue', 5, 1100, 1600, 'deepChannel'),
     ], { name: 'Plated' }),
     wave(7, 80, [
-      g('velociraptor', 'orange', 6, 780, 0, 'westBank'),
-      g('velociraptor', 'orange', 6, 780, 900, 'deepChannel'),
+      g('velociraptor', 'skeleton', 6, 780, 0, 'westBank'),
+      g('velociraptor', 'skeleton', 6, 780, 900, 'deepChannel'),
     ], { name: 'Both Banks' }),
     wave(8, 92, [
       g('carnotaurus', 'green', 2, 2600, 0, 'westBank'),
       g('compsognathus', 'orange', 14, 320, 1200, 'deepChannel'),
     ], { name: 'Horned Runner' }),
     wave(9, 106, [
-      g('ankylosaurus', 'blue', 3, 2600, 0, 'deepChannel'),
+      g('ankylosaurus', 'skeleton', 3, 2600, 0, 'deepChannel'),
       g('dilophosaurus', 'orange', 5, 1100, 1800, 'westBank'),
       g('parasaurolophus', 'blue', 3, 1900, 4200, 'westBank'),
     ]),

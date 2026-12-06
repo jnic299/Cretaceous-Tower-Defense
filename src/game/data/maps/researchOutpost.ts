@@ -168,7 +168,7 @@ export const RESEARCH_OUTPOST: MapDef = {
       g('dilophosaurus', 'blue', 4, 1200, 1500),
     ], { name: 'The Herd Calls' }),
     wave(8, 84, [
-      g('velociraptor', 'orange', 4, 1100),
+      g('velociraptor', 'skeleton', 4, 1100),
       g('compsognathus', 'blue', 12, 340, 1200),
       g('dilophosaurus', 'blue', 3, 1400, 5200),
     ], { name: 'Coordinated' }),
@@ -177,7 +177,7 @@ export const RESEARCH_OUTPOST: MapDef = {
       g('velociraptor', 'blue', 8, 700, 1800),
     ], { name: 'Heavy Approach' }),
     wave(10, 110, [
-      g('parasaurolophus', 'blue', 4, 1600),
+      g('parasaurolophus', 'skeleton', 4, 1600),
       g('dilophosaurus', 'orange', 4, 1400, 2400),
       g('compsognathus', 'orange', 10, 340, 4800),
     ], { name: 'Full Perimeter' }),
