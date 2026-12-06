@@ -221,8 +221,9 @@ read a lifetime.
 
 Checked again in the browser for v1.12: the map select screen lists Research
 Outpost, Delta Wetlands, Caldera Station, Basalt Coil, Fossil Canyon in that
-order; the coil renders with its route crossing itself, basalt stacks ringing
-the circle and lava inside it; and running the finale (on a temporarily
+order; the coil renders with its route curling through a full turn and crossing
+itself at the pinch, basalt stacks ringing the circle and lava inside it; and
+running the finale (on a temporarily
 shortened wave table, restored afterwards) put the crimson Stegosaurus on the
 straight with a column of bone-white Skeleton raptors coming down the loop
 behind it, under a HUD reading THE CRIMSON ARMORED ONE. No console errors.
@@ -293,24 +294,24 @@ rather than a reaction to two bot runs.
 A fifth map, slotted in second to last, between Caldera Station and Fossil
 Canyon. It exists to give the Skeleton tier a stage.
 
-- **One route, and it is a loop.** The approach runs straight across the
-  field, ramps into a full circle and comes back down across its own track
-  before running on to the ring. The crossing is real, not decorative: the two
-  stretches overlap within the corridor half-width and are 1,494px apart along
-  a 2,738px route, so a position beside it covers the lane twice. That is the
-  best real estate on the map and the first thing a player should find. A test
-  asserts it from the resampled geometry the game actually walks, because if
-  the crossing ever stopped being a crossing nothing else in the data would
-  notice.
+- **One route, and it is a loop.** The approach climbs from the tube mouth,
+  curls through most of a full turn, and comes back down across its own track
+  at the base of the circle — a pinch, with nothing running through the middle
+  of the loop. The crossing is real, not decorative: the two stretches pass
+  within 2px of each other and are 1,152px apart along a 2,444px route, so a
+  position beside it covers the lane twice. That is the best real estate on the
+  map and the first thing a player should find. A test asserts it from the
+  resampled geometry the game actually walks, because if the crossing ever
+  stopped being a crossing nothing else in the data would notice.
 - **The ground inside the coil is an island.** Everything placed there is in
   range of the whole circle, and it is ringed by the route, so there is no
   retreat from it. A lava pool takes a bite out of the middle of it, which is
   what stops it being simply the right answer.
-- **Rocky, as the brief asked.** Eleven basalt stacks ring the outside of the
-  circle; they block line of sight as well as placement, so the long shots the
-  open middle seems to offer mostly are not there. With the lava, terrain
-  denies about 38% of the off-route field and leaves 477 buildable cells —
-  shaped, not starved.
+- **Rocky, as the brief asked.** Sixteen basalt stacks ring the outside of the
+  circle and crowd both legs; they block line of sight as well as placement, so
+  the long shots the open middle seems to offer mostly are not there. With the
+  lava, terrain denies about half the off-route field and leaves 462 buildable
+  cells — shaped, not starved. The island inside the loop keeps 109 of them.
 - **Skeleton in 14 of its 16 waves,** and it is the tier the map leads with:
   wave 1 is nothing else. The quickest tier in the game against the longest
   route in the game is the pairing the map is built on.

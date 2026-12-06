@@ -41,8 +41,13 @@ describe('the coil', () => {
     expect(b - a).toBeGreaterThan(path.length * 0.4);
   });
 
-  it('runs a full turn, so the route is far longer than the field is wide', () => {
-    expect(path.length).toBeGreaterThan(BASALT_COIL.width * 2);
+  it('runs a full turn, so the walk is far longer than the crossing it makes', () => {
+    // The loop is the level's cost to the attacker: going round it nearly
+    // doubles the distance from the tube mouth to the ring.
+    const spawn = BASALT_COIL.spawns[0];
+    const obj = BASALT_COIL.objective;
+    const asTheCrowFlies = Math.hypot(obj.x - spawn.x, obj.y - spawn.y);
+    expect(path.length / asTheCrowFlies).toBeGreaterThan(1.8);
   });
 
   it('is one route, which is the point of it', () => {
