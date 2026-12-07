@@ -66,6 +66,8 @@ export class Dino {
    * shell the board the instant it walks on. See `BossWeaponSystem`.
    */
   weaponReadyAt = 0;
+  /** Simulation time this animal's next portal opens, for the few that summon. */
+  nextSummonAt = 0;
 
   private hitFlashUntil = 0;
 
@@ -104,6 +106,7 @@ export class Dino {
     this.slowUntil = 0;
     this.stunUntil = 0;
     this.weaponReadyAt = species.weapon ? now + species.weapon.openingDelayMs : Infinity;
+    this.nextSummonAt = species.summon ? now + species.summon.firstAtMs : Infinity;
     this.burnDps = 0;
     this.burnUntil = 0;
     this.burnAccumulator = 0;

@@ -35,6 +35,30 @@ export const BOSSES: BossDef[] = [
       'It walks slowly, so the whole map is your engagement window',
     ],
   },
+
+  {
+    id: 'bonewing',
+    name: 'The Bonewing Dragon',
+    title: 'Skeletal Wyrm, Origin Unestablished',
+    species: 'bonewingDragon',
+    tier: 'skeleton',
+    description:
+      'A bone-white wyrm that walks the route like everything else and can be shot like everything else. What it does that nothing else does is tear a portal open ahead of itself and let lesser wyrms through it, behind whatever you built to stop it.',
+    flavor: 'The incident report has a field for "portal". Nobody can say who added it.',
+    amberReward: 900,
+    // It is the round's opening act, not its climax: nothing precedes it.
+    entranceMs: 0,
+    threats: [
+      'Portals drop Bone Whelps ahead of it, past your front line',
+      'Rail, rifle, dart and spike all land for a third — every piercing weapon you own',
+      '19,512 health behind 30 armour: 1.4x T.O.D.D.\'s bulk and six more plating',
+    ],
+    counters: [
+      'Everything that is not piercing lands in full — explosives are the answer here',
+      'Hold ground between the portals and the objective, not just at the mouth',
+      'The whelps are flimsy — anything with splash clears a portal in one go',
+    ],
+  },
 ];
 
 export const BOSSES_BY_ID: Record<string, BossDef> = Object.fromEntries(

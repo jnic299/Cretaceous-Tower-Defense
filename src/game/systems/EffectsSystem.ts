@@ -259,6 +259,52 @@ export class EffectsSystem {
     this.frost.emitParticleAt(x, y, 4);
   }
 
+  /**
+   * A portal tearing open and holding. Two counter-rotating rings with a glow
+   * behind them, held for `holdMs` and then snapped shut — long enough that
+   * the player can see where something is about to arrive and move to meet it,
+   * which is the only thing that makes a summon fair.
+   */
+  portal(x: number, y: number, radius: number, holdMs: number, tint = 0xa070ff): void {
+    const glow = this.scene.add
+      .image(x, y, FX.glow)
+      .setDepth(DEPTH.effect)
+      .setTint(tint)
+      .setScale(0.1)
+      .setAlpha(0.9)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.scene.tweens.add({
+      targets: glow,
+      scale: radius / 52,
+      duration: holdMs * 0.35,
+      ease: 'Back.easeOut',
+      yoyo: true,
+      hold: holdMs * 0.3,
+      onComplete: () => glow.destroy(),
+    });
+
+    for (const [i, spin] of [1, -1].entries()) {
+      const ring = this.scene.add
+        .image(x, y, FX.ring)
+        .setDepth(DEPTH.effect)
+        .setTint(i === 0 ? tint : 0xe0d0ff)
+        .setScale(0.05)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      this.scene.tweens.add({
+        targets: ring,
+        scale: (radius / 54) * (i === 0 ? 1 : 0.68),
+        rotation: spin * Math.PI * 1.5,
+        duration: holdMs * 0.4,
+        ease: 'Cubic.easeOut',
+        yoyo: true,
+        hold: holdMs * 0.2,
+        onComplete: () => ring.destroy(),
+      });
+    }
+
+    this.sparks.emitParticleAt(x, y, 10);
+  }
+
   explosion(x: number, y: number, radius: number, tint = 0xffc44d): void {
     const ring = this.scene.add
       .image(x, y, FX.ring)

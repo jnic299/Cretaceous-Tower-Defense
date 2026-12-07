@@ -1,4 +1,5 @@
 import type { SpawnGroup, SpeciesId, TierId, WaveDef } from '../types';
+import { SPECIES } from './dinosaurs';
 
 /**
  * Compact builders so wave tables stay readable. Each map owns its own wave
@@ -51,14 +52,32 @@ export function speciesInWaves(waves: WaveDef[]): SpeciesId[] {
   return [...seen];
 }
 
-/** Every distinct (species, tier) pair — the art layer pre-bakes exactly these. */
+/**
+ * Every distinct (species, tier) pair — the art layer pre-bakes exactly these.
+ *
+ * Follows summoning, because a portal puts an animal on the field that no wave
+ * group ever names. Missing it does not throw: Phaser quietly substitutes its
+ * placeholder texture, so the arrivals turn up as black squares and the only
+ * symptom is on screen. The walk is transitive and cycle-guarded, so a summon
+ * chain is covered and a species that summons its own kind cannot spin here.
+ */
 export function variantsInWaves(waves: WaveDef[]): { species: SpeciesId; tier: TierId }[] {
   const seen = new Map<string, { species: SpeciesId; tier: TierId }>();
-  for (const w of waves) {
-    for (const grp of w.groups) {
-      const key = `${grp.species}:${grp.tier}`;
-      if (!seen.has(key)) seen.set(key, { species: grp.species, tier: grp.tier });
-    }
+  const queue: { species: SpeciesId; tier: TierId }[] = [];
+
+  const add = (species: SpeciesId, tier: TierId) => {
+    const key = `${species}:${tier}`;
+    if (seen.has(key)) return;
+    seen.set(key, { species, tier });
+    queue.push({ species, tier });
+  };
+
+  for (const w of waves) for (const grp of w.groups) add(grp.species, grp.tier);
+
+  while (queue.length > 0) {
+    const summon = SPECIES[queue.pop()!.species].summon;
+    if (summon) add(summon.species, summon.tier);
   }
+
   return [...seen.values()];
 }

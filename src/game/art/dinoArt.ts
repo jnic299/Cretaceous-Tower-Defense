@@ -456,6 +456,66 @@ function drawBackMount(
 }
 
 /**
+ * A pair of bat wings spread either side of the torso, drawn before the body
+ * so the animal sits on top of them. Each wing is a membrane stretched over
+ * three fingers, and the spread breathes with the walk cycle — a flyer on the
+ * ground still works its wings.
+ */
+function drawWings(
+  g: Phaser.GameObjects.Graphics,
+  body: DinoBodySpec,
+  p: Palette,
+  bodyX: number,
+  bodyY: number,
+  swing: number,
+): void {
+  if (body.wings !== 'bat') return;
+
+  const shoulderX = bodyX + body.bodyLength * 0.28;
+  const span = body.bodyLength * 2.5;
+  const sweep = body.bodyLength * 1.15;
+  // 1 at full spread, a little under at the bottom of the beat.
+  const beat = 0.86 + swing * 0.14;
+
+  for (const side of [1, -1]) {
+    const tipX = shoulderX - sweep;
+    const tipY = bodyY + side * span * beat;
+    const midX = shoulderX - sweep * 0.42;
+    const midY = bodyY + side * span * 0.62 * beat;
+
+    // Membrane: shoulder out to the tip, scalloped back to the hip.
+    poly(
+      g,
+      [
+        { x: shoulderX, y: bodyY + side * body.bodyWidth * 0.3 },
+        { x: midX + sweep * 0.3, y: midY },
+        { x: tipX, y: tipY },
+        { x: tipX + sweep * 0.34, y: bodyY + side * span * 0.74 * beat },
+        { x: shoulderX - sweep * 0.72, y: bodyY + side * span * 0.46 * beat },
+        { x: bodyX - body.bodyLength * 0.7, y: bodyY + side * body.bodyWidth * 0.5 },
+      ],
+      p.dark,
+      p.outline,
+      1.6,
+      0.95,
+    );
+
+    // Finger bones across the membrane.
+    g.lineStyle(1.5, p.outline, 0.75);
+    for (const t of [0.42, 0.72, 1]) {
+      g.beginPath();
+      g.moveTo(shoulderX, bodyY + side * body.bodyWidth * 0.3);
+      g.lineTo(
+        shoulderX - sweep * t * 0.95,
+        bodyY + side * span * (0.5 + t * 0.5) * beat,
+      );
+      g.strokePath();
+    }
+    g.lineStyle(0, 0, 0);
+  }
+}
+
+/**
  * Draws one walk-cycle frame of a species at a tier. Faces +x, centred on
  * (cx, cy). Everything is derived from the species' body spec, so a new
  * dinosaur is a data entry rather than an art task.
@@ -478,6 +538,8 @@ function drawDino(
   // Body sits slightly forward of centre so the tail has room.
   const bodyX = cx - b.length * 0.06;
   const bodyY = cy + bob;
+
+  drawWings(g, b, p, bodyX, bodyY, swing);
 
   // ---- Tail -------------------------------------------------------------
   const tailSpine: { x: number; y: number; w: number }[] = [];
@@ -759,8 +821,15 @@ export function dinoTextureSize(species: SpeciesDef): { w: number; h: number } {
   const b = species.body;
   const w = (b.bodyLength * 2 + b.tailLength + b.neckLength + b.headLength) * 1.25 + 24;
   const neckRise = (b.neckRise ?? 0) * b.neckLength;
+  const wingSpan = b.wings === 'bat' ? b.bodyLength * 2.5 * 2.3 : 0;
   const h =
-    Math.max(b.bodyWidth * 4.6, b.legLength * 3.4, b.headWidth * 4.4, (neckRise + b.headWidth) * 2.6) + 24;
+    Math.max(
+      b.bodyWidth * 4.6,
+      b.legLength * 3.4,
+      b.headWidth * 4.4,
+      (neckRise + b.headWidth) * 2.6,
+      wingSpan,
+    ) + 24;
   return { w: Math.ceil(w), h: Math.ceil(h) };
 }
 

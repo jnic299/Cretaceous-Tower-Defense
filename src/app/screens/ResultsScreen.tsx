@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MatchResult } from '../../game/types';
 import { getMap } from '../../game/data/maps';
+import { getSpecies } from '../../game/data/dinosaurs';
 import { CHALLENGES_BY_ID } from '../../game/data/challenges';
 import { STAR_THRESHOLDS } from '../../progression/rewards';
 import { AmberBadge, Button, Panel, Stars, Stat } from '../components/Ui';
@@ -111,7 +112,7 @@ export function ResultsScreen({ result, onReplay, onArmory, onContinue }: Props)
               {result.speciesSeen.map((s) => (
                 <div key={s} className="results__species-item">
                   <DinoSilhouette species={s} tier="green" height={silhouetteHeight(s, 56)} />
-                  <span>{s}</span>
+                  <span>{getSpecies(s).name}</span>
                 </div>
               ))}
               {result.speciesSeen.length === 0 && <p className="muted">Nothing made it onto the field.</p>}

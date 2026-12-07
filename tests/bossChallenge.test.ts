@@ -8,10 +8,12 @@ import { TURRETS } from '../src/game/data/turrets';
 import { HEROES_BY_ID } from '../src/game/data/heroes';
 import { FIXTURES_BY_ID } from '../src/game/data/fixtures';
 import { waveEnemyCount, variantsInWaves } from '../src/game/data/waves';
+import { effectiveArmor, scaledHp, scaledSpeed } from '../src/game/systems/combatMath';
 import { Dino } from '../src/game/entities/Dino';
 import { DefenderUnit, HeroUnit } from '../src/game/entities/PlacedUnit';
 import { FixtureUnit } from '../src/game/entities/Fixture';
 import { BossWeaponSystem, type Suppressible } from '../src/game/systems/BossWeaponSystem';
+import { planSummon } from '../src/game/systems/summoning';
 import { SimulationClock } from '../src/game/systems/SimulationClock';
 import { MapGeometry, samplePathAt, type PathRuntime } from '../src/game/systems/MapGeometry';
 import { CombatSystem } from '../src/game/systems/CombatSystem';
@@ -19,7 +21,7 @@ import { SpatialGrid } from '../src/game/systems/SpatialGrid';
 import { ProjectileSystem } from '../src/game/systems/ProjectileSystem';
 import type { AudioManager } from '../src/audio/AudioManager';
 import type { EffectsSystem } from '../src/game/systems/EffectsSystem';
-import type { DefenderDef, MatchResult } from '../src/game/types';
+import type { DamageType, DefenderDef, MatchResult } from '../src/game/types';
 import { createProfile } from '../src/progression/profile';
 import { normalizeProfile } from '../src/persistence/migrations';
 import { applyMatchResult } from '../src/progression/applyResult';
@@ -511,5 +513,188 @@ describe('putting a boss down', () => {
     const fresh = createProfile();
     const plain = applyMatchResult(fresh, result(true), RESEARCH_OUTPOST);
     expect(plain.profile.bossResults).toEqual({});
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The Bonewing Dragon                                                 */
+/* ------------------------------------------------------------------ */
+
+describe('the Bonewing Dragon', () => {
+  const BONEWING = BOSSES_BY_ID.bonewing;
+  const DRAGON = SPECIES[BONEWING.species];
+  const WHELP = SPECIES.boneWhelp;
+
+  it('brings what it summons into the set the match pre-bakes', () => {
+    // Found in play: the whelps walked on as black squares. Nothing threw —
+    // Phaser substitutes a placeholder for a texture that was never baked, so
+    // the only symptom was on screen. The art set is built from the wave
+    // table, and no wave group ever names a summoned species, so the walk has
+    // to follow `summon` to reach it.
+    const baked = variantsInWaves(withBossRound(RESEARCH_OUTPOST.waves, BONEWING));
+    const spec = DRAGON.summon!;
+    expect(
+      baked.some((v) => v.species === spec.species && v.tier === spec.tier),
+      'the summoned species is missing from the pre-baked art set',
+    ).toBe(true);
+    // And it is there because the dragon is: without the boss round it has no
+    // reason to be baked, which is what keeps the set as small as it should be.
+    const plain = variantsInWaves(RESEARCH_OUTPOST.waves);
+    expect(plain.some((v) => v.species === spec.species)).toBe(false);
+  });
+
+  it('cannot hang the pre-bake walk if something summons its own kind', () => {
+    // The walk is transitive, so the guard against revisiting a pair is what
+    // stops a self-summoning species spinning. Asserted on a synthetic table
+    // rather than waiting for the data to acquire that shape.
+    const selfSummon = {
+      ...DRAGON,
+      summon: { ...DRAGON.summon!, species: DRAGON.id, tier: BONEWING.tier },
+    };
+    const original = SPECIES[DRAGON.id];
+    (SPECIES as Record<string, typeof DRAGON>)[DRAGON.id] = selfSummon;
+    try {
+      const baked = variantsInWaves(withBossRound(RESEARCH_OUTPOST.waves, BONEWING));
+      expect(baked.filter((v) => v.species === DRAGON.id)).toHaveLength(1);
+    } finally {
+      (SPECIES as Record<string, typeof DRAGON>)[DRAGON.id] = original;
+    }
+  });
+
+  it('is a harder boss than T.O.D.D. on both health and armour', () => {
+    const todd = SPECIES[BOSSES_BY_ID.todd.species];
+    const toddTier = TIERS[BOSSES_BY_ID.todd.tier];
+    const tier = TIERS[BONEWING.tier];
+    expect(scaledHp(DRAGON, tier)).toBeGreaterThan(scaledHp(todd, toddTier));
+    expect(effectiveArmor(DRAGON, tier)).toBeGreaterThan(effectiveArmor(todd, toddTier));
+  });
+
+  it('opens its round rather than arriving part-way through it', () => {
+    expect(BONEWING.entranceMs).toBe(0);
+    const round = bossRound(BONEWING, 9);
+    expect(round.groups[0].delayMs).toBe(0);
+  });
+
+  it('can be shot like anything else on the ground', () => {
+    // It is a dragon, but it walks the route and takes fire from every
+    // ordinary defender. Nothing about it is airborne or untargetable.
+    expect(DRAGON.traits).not.toContain('amphibious');
+    expect(scaledSpeed(DRAGON, TIERS[BONEWING.tier])).toBeGreaterThan(0);
+    expect(DRAGON.resist?.kinetic ?? 1).toBe(1);
+    expect(DRAGON.resist?.explosive ?? 1).toBe(1);
+    expect(DRAGON.resist?.fire ?? 1).toBe(1);
+    expect(DRAGON.resist?.shock ?? 1).toBe(1);
+  });
+
+  it('summons Skeleton-tier whelps, and only ahead of itself', () => {
+    const summon = DRAGON.summon!;
+    expect(summon).toBeTruthy();
+    expect(summon.species).toBe('boneWhelp');
+    expect(summon.tier).toBe('skeleton');
+    expect(summon.leadPx).toBeGreaterThan(0);
+    expect(summon.count).toBeGreaterThan(0);
+    expect(summon.maxAlive).toBeGreaterThanOrEqual(summon.count);
+    // The portal has to be visible before anything uses it, or the arrival
+    // is unreactable.
+    expect(summon.openMs).toBeGreaterThan(400);
+  });
+
+  it('keeps the whelps killable, so a portal is pressure and not a wall', () => {
+    const tier = TIERS.skeleton;
+    expect(scaledHp(WHELP, tier)).toBeLessThan(scaledHp(SPECIES.velociraptor, TIERS.orange));
+    expect(WHELP.traits).not.toContain('boss');
+  });
+});
+
+describe('damage resistance', () => {
+  /** One shot of `type` into a lone animal, through the real combat system. */
+  function hit(speciesId: keyof typeof SPECIES, type: DamageType, damage: number, pierce: number) {
+    const scene = fakeScene();
+    const grid = new SpatialGrid(RESEARCH_OUTPOST.width, RESEARCH_OUTPOST.height, 96);
+    const combat = new CombatSystem({
+      scene: asScene(scene),
+      geometry: new MapGeometry(RESEARCH_OUTPOST),
+      grid,
+      effects: new Proxy({}, { get: () => () => {} }) as unknown as EffectsSystem,
+      audio: { play: () => {} } as unknown as AudioManager,
+      hooks: { onKill: () => {} },
+    });
+    const d = new Dino(asScene(scene));
+    d.spawn(SPECIES[speciesId], TIERS.skeleton, path, 0, 1, 0);
+    d.maxHp = 1e9;
+    d.hp = 1e9;
+    combat.dinos = [d];
+    combat.defenders = [];
+    combat.fixtures = [];
+    combat.applyDamage(d, damage, type, { armorPierce: pierce, quiet: true }, null);
+    return 1e9 - d.hp;
+  }
+
+  it('cuts a rail round down, because a rail round is piercing', () => {
+    // The Heavy Rail Turret's level-three shot: 395 damage, full armour pierce.
+    const onDragon = hit('bonewingDragon', 'piercing', 395, 1);
+    const onOrdinary = hit('triceratops', 'piercing', 395, 1);
+    expect(onDragon).toBeLessThan(onOrdinary * 0.45);
+  });
+
+  it('leaves every other kind of damage alone', () => {
+    // Same raw number, same armour, through a type the body does couple with.
+    const piercing = hit('bonewingDragon', 'piercing', 400, 1);
+    const explosive = hit('bonewingDragon', 'explosive', 400, 1);
+    expect(explosive).toBeGreaterThan(piercing * 2.5);
+  });
+
+  it('applies after armour rather than instead of it', () => {
+    // An unpierced hit is cut twice: once by 30 armour, once by the resist.
+    const pierced = hit('bonewingDragon', 'piercing', 400, 1);
+    const blunt = hit('bonewingDragon', 'piercing', 400, 0);
+    expect(blunt).toBeLessThan(pierced);
+  });
+
+  it('does not touch an animal with no resistance of its own', () => {
+    const armoured = hit('ankylosaurus', 'piercing', 200, 1);
+    expect(armoured).toBeCloseTo(200, 5);
+  });
+});
+
+describe('where a portal opens', () => {
+  const spec = SPECIES.bonewingDragon.summon!;
+
+  it('opens ahead of the summoner, on its own route', () => {
+    const plan = planSummon({ spec, summonerProgress: 500, pathLength: 3000, aliveOfSpecies: 0 })!;
+    expect(plan.progress).toBe(500 + spec.leadPx);
+    expect(plan.count).toBe(spec.count);
+  });
+
+  it('never opens past the end of the road', () => {
+    // Arrivals beyond the objective would already be home.
+    const plan = planSummon({ spec, summonerProgress: 2950, pathLength: 3000, aliveOfSpecies: 0 })!;
+    expect(plan.progress).toBeLessThanOrEqual(3000 - 20);
+    expect(plan.progress).toBeGreaterThan(0);
+  });
+
+  it('trims the headcount to the cap, then skips the portal entirely', () => {
+    const nearCap = planSummon({
+      spec,
+      summonerProgress: 400,
+      pathLength: 3000,
+      aliveOfSpecies: spec.maxAlive - 1,
+    })!;
+    expect(nearCap.count).toBe(1);
+
+    const atCap = planSummon({
+      spec,
+      summonerProgress: 400,
+      pathLength: 3000,
+      aliveOfSpecies: spec.maxAlive,
+    });
+    expect(atCap).toBeNull();
+  });
+
+  it('never sends more through one portal than the spec allows', () => {
+    for (let alive = 0; alive <= spec.maxAlive; alive++) {
+      const plan = planSummon({ spec, summonerProgress: 400, pathLength: 3000, aliveOfSpecies: alive });
+      if (plan) expect(plan.count).toBeLessThanOrEqual(spec.count);
+    }
   });
 });

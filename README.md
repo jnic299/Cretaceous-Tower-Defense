@@ -121,6 +121,7 @@ tests/               Vitest suites
 | A map's layout, terrain, decor and **waves** | `src/game/data/maps/<map>.ts` |
 | Challenge rules | `src/game/data/challenges.ts` |
 | Boss Challenges (the extra round, and its animal) | `src/game/data/bosses.ts` |
+| What a summoning boss sends through its portal | `src/game/systems/summoning.ts` |
 | Star thresholds and Amber payouts | `src/progression/rewards.ts` |
 | What a new player starts with | `STARTING_UNLOCKS` in `src/game/data/catalog.ts` |
 | Save schema and migrations | `src/persistence/schema.ts`, `migrations.ts` |
@@ -215,7 +216,7 @@ stored in the player's browser.
 ## Testing
 
 ```bash
-npm test        # 247 written it() declarations, 277 executed cases
+npm test        # 337 written it() declarations, 381 executed cases
 npm run test:e2e   # 11 browser tests against the production build
 ```
 

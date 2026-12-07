@@ -43,10 +43,11 @@ survives a page refresh.
 **Content**
 - Five maps: Research Outpost, Delta Wetlands, Caldera Station, Basalt Coil,
   Fossil Canyon
-- Twelve species across six durability tiers
+- Fourteen species across six durability tiers
 - Nine defenders (one of them airborne), five turrets, four fixtures, four heroes
 - Six challenges with data-driven rule modifiers
-- The Boss Challenges: an optional extra round on any map, starting with T.O.D.D.
+- The Boss Challenges: an optional extra round on any map — T.O.D.D., and the
+  Bonewing Dragon, which summons its own escort through a portal
 - 76 hand-authored waves with boss finales
 
 **Presentation**
@@ -186,7 +187,7 @@ shape — the level is losable and the win is earned.
 
 Deliberately out of scope for V1, in rough priority order:
 
-1. A fifth map and a second boss species per site
+1. A Boss Challenge animal per site, rather than two that can be armed anywhere
 2. Endless / survival mode reusing the existing wave builder
 3. Per-defender upgrade *branches* rather than a single three-step line
 4. Cosmetic unlocks
@@ -288,6 +289,84 @@ rather than a reaction to two bot runs.
 ---
 
 ## Changelog
+
+**v1.13 — The Bonewing Dragon**
+
+A second Boss Challenge, and the first animal in the game that brings its own
+reinforcements.
+
+- **It is a ground target, deliberately.** A flying boss that only certain
+  weapons can reach would gate the fight on whether the player happens to own
+  those weapons, which is a shopping problem rather than a tactical one. The
+  wyrm has wings and walks the route: everything on the board can shoot it.
+- **It leads the round instead of closing it.** `entranceMs` is 0, so the
+  portals start opening while the player is still reading the health bar —
+  which is the point, since the summons are the fight and a long walk-in would
+  spend the first quarter of it on an empty board.
+- **19,512 health behind 30 armour,** against T.O.D.D.'s 14,000 behind 24 —
+  1.4x the bulk and six more plating, as asked. It is fielded at Skeleton,
+  which is where the 3.6x multiplier comes from; the species itself is 5,420.
+- **Reduced damage from the Heavy Rail Turret, by damage type.** `SpeciesDef`
+  gained `resist`, a per-`DamageType` multiplier applied in `CombatSystem`
+  *after* armour, because the two model different things: armour is plating
+  that blunts a hit, resistance is a body a given kind of hit does not couple
+  into. A rail slug ignores plating by design (`armorPierce: 1`) and so is
+  answered by the second mechanism, not the first. At `piercing: 0.35` the rail
+  falls from 395 DPS against this animal to 138 — from 2.4x the next best
+  option to second place behind the Mortar Battery's 166. That reshuffle is the
+  whole intent: the best anti-armour tool in the game is the wrong tool here.
+  It is type-wide and so also covers the Sniper, Spike Gunner, Ranger and
+  Halcyon, which the briefing says plainly rather than implying the rail is a
+  special case.
+- **Portals, and what makes them fair.** `planSummon` is a pure function kept
+  out of the scene, because the rules in it are what separate a summoning boss
+  from an arbitrary one: a portal always opens on the summoner's own route,
+  always ahead of it, never past the end of that route, and the headcount is
+  capped. Three Bone Whelps every 11 seconds, 190px ahead, first at 6 seconds,
+  with a 900ms open before anything walks out — so the player sees where it
+  lands and has time to answer. At nine alive the portal is skipped entirely
+  rather than opening onto nothing, which a browser run confirmed: peak enemies
+  alive was 10, the dragon plus exactly the cap.
+- **Bone Whelps** are 252 health at 83px/s with `piercing: 0.55` — flimsy, fast
+  and a poor use of a rail round, which is consistent with the parent. They
+  exist to get behind the line, not to trade.
+- **The boss meter now tracks the animal by reference.** It used to find the
+  boss by species each frame; a boss that summons its own kind would have
+  handed the meter whichever one the search reached first. `MatchScene` holds
+  `bossUnit` instead, tagged at spawn and only for the one that is not
+  portal-born.
+- **Art.** `DinoBodySpec` gained `wings`, drawn before the tail so the body
+  sits over the membrane, beating with the walk cycle. `dinoTextureSize` had to
+  grow to account for the span, and for `neckRise`, or the sprite clipped.
+- **The whelps walked on as black squares,** and nothing anywhere said so.
+  The art layer bakes exactly the species a map fields, worked out from the
+  wave table — and no wave group names a summoned species, so the whelp's
+  sprite was never baked. Phaser does not throw for a texture that is missing;
+  it quietly substitutes a placeholder, so the only symptom was on screen, in a
+  frame nobody had looked at closely. `variantsInWaves` now follows `summon`
+  transitively, cycle-guarded so a species that summons its own kind cannot
+  spin it. Caught by screenshotting the round with an empty board, which is the
+  only way the arrivals were unambiguous: with defenders down, three dark
+  shapes on the path read as three of mine.
+
+- **One thing the build turned up,** unrelated to the boss but exposed by it:
+  the results screen rendered raw species ids, relying on `text-transform:
+  capitalize` to pass them off as names. That worked while every id was a
+  single lowercase word and broke on `bonewingDragon` — and it had been showing
+  T.O.D.D. as "Mamenchisaurus" all along. It renders `getSpecies(s).name` now,
+  as the map-select screen already did, and `dataIntegrity` grew a guard that
+  every species name stands on its own — a capital to start and no camelCase
+  hump — so an id pasted into a name field is caught rather than shipped. The
+  guard was confirmed to fail against exactly that mistake.
+- **`tests/bossChallenge.test.ts` grew to 45 cases**: the dragon is harder than
+  T.O.D.D. on both axes, is ground-hittable with every non-piercing type at
+  full rate, opens its first portal on the round it arrives, and its whelps are
+  killable; plus a `damage resistance` block driving the real `applyDamage` to
+  check armour and resistance compose in the right order, and four `planSummon`
+  cases for where a portal may and may not open; plus the pre-bake rule above,
+  confirmed to fail against the version that missed it.
+
+---
 
 **v1.12 — Basalt Coil, and the Crimson Armored One**
 

@@ -84,6 +84,25 @@ describe('species', () => {
     }
   });
 
+  it('carries a display name for every species, never a bare id', () => {
+    // The results screen and the codex print this name. The results screen
+    // used to print the id and lean on CSS capitalisation to pass it off as a
+    // name, which worked only while every id was one lowercase word matching
+    // its species: it showed T.O.D.D. as "Mamenchisaurus" and the Bonewing
+    // Dragon as "BonewingDragon". Several ids legitimately match their name
+    // bar the capital, so what is pinned is not that the two differ but that
+    // the name stands on its own without styling to fix it up.
+    for (const id of SPECIES_ORDER) {
+      const s = SPECIES[id];
+      expect(s.name, id).toBeTruthy();
+      // Presentable as written, with no styling doing the work: a capital to
+      // start, and no camelCase hump from an id pasted in by mistake.
+      expect(s.name[0], id).toBe(s.name[0].toUpperCase());
+      expect(s.name, id).not.toMatch(/[a-z][A-Z]/);
+      expect(s.designation.length, id).toBeGreaterThan(4);
+    }
+  });
+
   it('gives every sprinter the timings the trait needs', () => {
     for (const id of SPECIES_ORDER) {
       const s = SPECIES[id];

@@ -659,7 +659,12 @@ export class CombatSystem {
   ): void {
     if (!dino.alive) return;
     const now = this.now;
-    const dealt = applyArmor(rawDamage, dino.armor, options.armorPierce ?? 0);
+    // Armour first, then any resistance the animal's build gives it. These are
+    // different things: armour is plating that blunts a hit, resistance is a
+    // body a given kind of hit does not couple into. A rail slug ignores the
+    // first by design and is answered by the second.
+    const resist = dino.species.resist?.[type] ?? 1;
+    const dealt = applyArmor(rawDamage, dino.armor, options.armorPierce ?? 0) * resist;
 
     dino.hp -= dealt;
     dino.flashHit(now);

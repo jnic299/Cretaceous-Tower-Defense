@@ -351,7 +351,9 @@ export type SpeciesId =
   | 'tyrannosaurus'
   | 'spinosaurus'
   | 'mamenchisaurus'
-  | 'stegosaurus';
+  | 'stegosaurus'
+  | 'bonewingDragon'
+  | 'boneWhelp';
 
 export type DinoTrait =
   | 'pack' // arrives in numbers
@@ -387,6 +389,8 @@ export interface DinoBodySpec {
   tailTip: 'none' | 'club' | 'fin' | 'spikes';
   /** Hardware strapped to the torso, drawn over the body. */
   backMount?: 'none' | 'cannon';
+  /** Wings spread from the shoulders, drawn behind the body. */
+  wings?: 'none' | 'bat';
   /**
    * How far the head is carried above the shoulders, as a fraction of
    * `neckLength`. 0 holds the head level with the back, which is right for
@@ -442,6 +446,30 @@ export interface BossWeaponSpec {
   openingDelayMs: number;
 }
 
+/**
+ * A portal an animal opens ahead of itself, and what walks out of it.
+ *
+ * The summons are spawned onto the summoner's own route, ahead of it, so they
+ * arrive between the boss and the objective rather than behind the player's
+ * line. A boss that could place enemies anywhere would not be a fight.
+ */
+export interface SummonSpec {
+  /** Simulation ms between portals. */
+  intervalMs: number;
+  /** Grace period after arriving before the first portal opens. */
+  firstAtMs: number;
+  /** How many walk out of each portal. */
+  count: number;
+  species: SpeciesId;
+  tier: TierId;
+  /** How far ahead along the route the portal opens, in px. */
+  leadPx: number;
+  /** Time the portal is open before anything comes through. */
+  openMs: number;
+  /** Hard cap on how many of these one summoner may have alive at once. */
+  maxAlive: number;
+}
+
 export interface SpeciesDef {
   id: SpeciesId;
   name: string;
@@ -465,6 +493,14 @@ export interface SpeciesDef {
   hide?: number;
   /** A weapon that shoots back at the player's units. See `BossWeaponSpec`. */
   weapon?: BossWeaponSpec;
+  /** A portal this animal opens to bring friends. See `SummonSpec`. */
+  summon?: SummonSpec;
+  /**
+   * Multiplier on incoming damage of a given type, applied after armour. A
+   * value below 1 is resistance. Use it where a creature's construction, not
+   * its plating, is what defeats a weapon — plating is what `armor` is for.
+   */
+  resist?: Partial<Record<DamageType, number>>;
   /** Extra speed multiplier while sprinting, for `sprint` carriers. */
   sprintMultiplier?: number;
   sprintDurationMs?: number;

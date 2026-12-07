@@ -23,7 +23,7 @@ import { getTier } from '../data/tiers';
 import { variantsInWaves } from '../data/waves';
 import { starsFor } from '../../progression/rewards';
 
-import { MapGeometry } from '../systems/MapGeometry';
+import { MapGeometry, samplePathAt, type PathRuntime } from '../systems/MapGeometry';
 import { buildTerrain, type TerrainLayers } from '../systems/TerrainRenderer';
 import { SpatialGrid } from '../systems/SpatialGrid';
 import { EffectsSystem } from '../systems/EffectsSystem';
@@ -31,6 +31,7 @@ import { ProjectileSystem } from '../systems/ProjectileSystem';
 import { CombatSystem } from '../systems/CombatSystem';
 import { WaveSystem } from '../systems/WaveSystem';
 import { BossWeaponSystem } from '../systems/BossWeaponSystem';
+import { planSummon } from '../systems/summoning';
 import { planStrafingRun, STRAFE_BLAST, type StrafeRun } from '../systems/heroAbilities';
 import { EconomySystem } from '../systems/EconomySystem';
 import { SimulationClock, simulationStepMs } from '../systems/SimulationClock';
@@ -79,6 +80,12 @@ export class MatchScene extends Phaser.Scene {
   private challenge?: ChallengeDef;
   /** Set when The Boss Challenges put an extra round on the end of this map. */
   private boss?: BossDef;
+  /**
+   * The Boss Challenge animal itself. Held by reference rather than looked up
+   * by species, because a boss that summons its own kind would otherwise hand
+   * the meter whichever one the search happened to reach first.
+   */
+  private bossUnit: Dino | null = null;
   private bossWeapons!: BossWeaponSystem;
   private geometry!: MapGeometry;
   private terrain!: TerrainLayers;
@@ -177,6 +184,7 @@ export class MatchScene extends Phaser.Scene {
     this.tutorialStep = 0;
     this.speciesSeen = new Set();
     this.killsBySpecies = new Map();
+    this.bossUnit = null;
   }
 
   /* ------------------------------------------------------------------ */
@@ -437,6 +445,7 @@ export class MatchScene extends Phaser.Scene {
         const due = this.waves.tick(dt);
         for (const spawn of due) this.spawnDino(spawn.species, spawn.tier, spawn.spawnId);
         this.updateBossWeapons(this.clock.now);
+        this.updateSummons(this.clock.now);
         if (this.waves.allSpawned && this.dinos.length === 0) this.completeWave();
         break;
       }
@@ -518,7 +527,7 @@ export class MatchScene extends Phaser.Scene {
    */
   private bossHudState(): BossHudState | null {
     if (!this.boss) return null;
-    const animal = this.dinos.find((d) => d.alive && d.speciesId === this.boss!.species);
+    const animal = this.bossUnit?.alive ? this.bossUnit : null;
     if (!animal) return null;
     const now = this.clock.now;
     let suppressed = 0;
@@ -550,15 +559,32 @@ export class MatchScene extends Phaser.Scene {
     this.bossWeapons.update(now);
   }
 
-  private spawnDino(speciesId: SpeciesId, tierId: TierId, spawnId?: string): void {
+  /**
+   * Puts one animal on the map. `at` places it partway along its route rather
+   * than at the mouth, which is how anything that arrives through a portal
+   * gets past the player's front line.
+   */
+  private spawnDino(
+    speciesId: SpeciesId,
+    tierId: TierId,
+    spawnId?: string,
+    at?: { path: PathRuntime; progress: number; lane?: number },
+  ): Dino {
     const species = getSpecies(speciesId);
     const tier = getTier(tierId);
-    const path = this.geometry.pathForSpawn(spawnId);
+    const path = at?.path ?? this.geometry.pathForSpawn(spawnId);
     const speedMult = this.challenge?.modifiers.enemySpeedMultiplier ?? 1;
 
     const dino = this.dinoPool.pop() ?? new Dino(this);
-    const lane = (Math.random() - 0.5) * path.def.width * 1.1;
+    // The lane is settled before the position is worked out, so an arrival
+    // stands where the effect marking it goes rather than snapping over a
+    // frame later.
+    const lane = at?.lane ?? (Math.random() - 0.5) * path.def.width * 1.1;
     dino.spawn(species, tier, path, lane, speedMult * (0.94 + Math.random() * 0.12), this.clock.now);
+    if (at) {
+      dino.progress = Math.min(path.length - 1, Math.max(0, at.progress));
+      dino.update(this.clock.now, 0);
+    }
     this.dinos.push(dino);
 
     if (!this.speciesSeen.has(speciesId)) {
@@ -570,6 +596,48 @@ export class MatchScene extends Phaser.Scene {
     }
     if (species.traits.includes('boss')) {
       this.effects.banner(dino.x + 120, dino.y, species.name.toUpperCase(), '#ff8a6b');
+    }
+    if (this.boss && speciesId === this.boss.species && !at) this.bossUnit = dino;
+    return dino;
+  }
+
+  /**
+   * Opens a portal ahead of anything that summons, and sends what comes
+   * through it onto the same route. The portal is placed along the summoner's
+   * own path rather than anywhere on the map, so the player always knows where
+   * the arrivals will be and can cover that stretch.
+   */
+  private updateSummons(now: number): void {
+    for (const dino of this.dinos) {
+      const spec = dino.species.summon;
+      if (!dino.alive || !spec || now < dino.nextSummonAt) continue;
+
+      dino.nextSummonAt = now + spec.intervalMs;
+
+      const path = dino.path;
+      const plan = planSummon({
+        spec,
+        summonerProgress: dino.progress,
+        pathLength: path.length,
+        aliveOfSpecies: this.dinos.filter((d) => d.alive && d.speciesId === spec.species).length,
+      });
+      if (!plan) continue;
+      const { progress, count: room } = plan;
+      const spot = samplePathAt(path, progress);
+      this.effects.portal(spot.x, spot.y, 86, spec.openMs);
+      audioManager.play('heroAbility', { volume: 0.3 });
+
+      this.clock.schedule(spec.openMs, () => {
+        if (this.ended) return;
+        for (let i = 0; i < room; i++) {
+          const out = this.spawnDino(spec.species, spec.tier, undefined, {
+            path,
+            progress: progress - i * 10,
+            lane: (i - (room - 1) / 2) * 16,
+          });
+          this.effects.impact(out.x, out.y, 'shock');
+        }
+      });
     }
   }
 
@@ -1300,9 +1368,10 @@ export class MatchScene extends Phaser.Scene {
 
     for (const d of this.dinos) {
       if (!d.alive) continue;
-      // A Boss Challenge animal is tracked by the meter across the top of the
-      // screen, so it does not also carry a bar over its head.
-      if (this.boss && d.speciesId === this.boss.species) continue;
+      // The Boss Challenge animal is tracked by the meter across the top of
+      // the screen, so it does not also carry a bar over its head. Anything it
+      // summoned is an ordinary animal and keeps its own.
+      if (d === this.bossUnit) continue;
       const damaged = d.hp < d.maxHp;
       const showBar = damaged || d.isBoss || d.tier.rank >= 3 || highContrast;
       if (!showBar) continue;

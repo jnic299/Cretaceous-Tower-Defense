@@ -524,6 +524,111 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
         'The plates are not for show, though they are also for show. Bring something that punches through, and bring it early.',
     },
   },
+  bonewingDragon: {
+    id: 'bonewingDragon',
+    name: 'The Bonewing Dragon',
+    designation: 'Skeletal wyrm, origin unestablished',
+    // Fielded at the Skeleton tier, which is what makes it and the whelps it
+    // summons the same kind of thing — so these are the pre-tier numbers.
+    // After the tier: 19,512 health behind 30 armour, against T.O.D.D.'s
+    // 14,000 behind 24. Heavier on both counts, and it brings friends.
+    baseHp: 5420,
+    baseSpeed: 26,
+    armor: 28,
+    objectiveDamage: 100,
+    bounty: 580,
+    traits: ['boss', 'steadfast', 'armored'],
+    // A rail slug is a hypervelocity dart that works by dumping its energy
+    // inside what it hits. There is very little inside this to dump it into,
+    // so it punches a clean hole and carries the rest out the far side. Every
+    // piercing weapon on the roster is answered the same way, which is the
+    // honest reading of "the type of damage a rail turret does".
+    resist: { piercing: 0.35 },
+    summon: {
+      intervalMs: 11000,
+      firstAtMs: 6000,
+      count: 3,
+      species: 'boneWhelp',
+      tier: 'skeleton',
+      leadPx: 190,
+      openMs: 900,
+      maxAlive: 9,
+    },
+    body: {
+      length: 150,
+      bodyWidth: 30,
+      bodyLength: 46,
+      neckLength: 44,
+      neckWidth: 12,
+      headLength: 22,
+      headWidth: 11,
+      jaw: 5,
+      tailLength: 58,
+      tailWidth: 10,
+      legLength: 18,
+      legWidth: 7,
+      legPairs: 1,
+      stance: 'biped',
+      crown: 'horns',
+      spines: 9,
+      tailTip: 'fin',
+      wings: 'bat',
+      neckRise: 0.3,
+      bobAmount: 0.42,
+    },
+    codex: {
+      threat: 'Facility-ending',
+      speedLabel: 'Unhurried',
+      durabilityLabel: 'Absurd',
+      trait: 'Opens portals; rail fire passes straight through it',
+      blurb:
+        'It is mostly absence held in the shape of an animal. Solid rounds work. Anything that relies on punching a neat hole through the middle does not.',
+    },
+  },
+
+  boneWhelp: {
+    id: 'boneWhelp',
+    name: 'Bone Whelp',
+    designation: 'Lesser wyrm, portal-borne',
+    baseHp: 70,
+    baseSpeed: 74,
+    armor: 3,
+    objectiveDamage: 5,
+    bounty: 9,
+    traits: ['pack'],
+    // Whatever makes the parent shrug off a rail slug, these inherit.
+    resist: { piercing: 0.55 },
+    body: {
+      length: 40,
+      bodyWidth: 11,
+      bodyLength: 14,
+      neckLength: 12,
+      neckWidth: 4.4,
+      headLength: 8,
+      headWidth: 5,
+      jaw: 2.2,
+      tailLength: 18,
+      tailWidth: 4,
+      legLength: 7,
+      legWidth: 3,
+      legPairs: 1,
+      stance: 'biped',
+      crown: 'none',
+      spines: 4,
+      tailTip: 'fin',
+      wings: 'bat',
+      neckRise: 0.26,
+      bobAmount: 0.5,
+    },
+    codex: {
+      threat: 'Moderate in numbers',
+      speedLabel: 'Quick',
+      durabilityLabel: 'Flimsy',
+      trait: 'Arrives through a portal, already past your front line',
+      blurb:
+        'Small, fast, and unreasonably pleased about it. They do not come up the road, so the road is not where you stop them.',
+    },
+  },
 };
 
 export const SPECIES_ORDER: SpeciesId[] = [
@@ -539,6 +644,8 @@ export const SPECIES_ORDER: SpeciesId[] = [
   'tyrannosaurus',
   'mamenchisaurus',
   'stegosaurus',
+  'bonewingDragon',
+  'boneWhelp',
 ];
 
 export function getSpecies(id: SpeciesId): SpeciesDef {
